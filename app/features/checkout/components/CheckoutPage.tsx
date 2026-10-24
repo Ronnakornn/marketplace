@@ -241,7 +241,7 @@ export function CheckoutPage() {
               </CheckoutBlock>
               <CheckoutBlock icon={<TicketIcon className="size-5" />} title={t("checkout.coupon")}>
                 <div className="flex gap-2">
-                  <Input value={couponInput} onChange={(event) => setCouponInput(event.target.value)} placeholder={t("checkout.couponCode")} />
+                  <Input aria-label={t("checkout.couponCode")} value={couponInput} onChange={(event) => setCouponInput(event.target.value)} placeholder={t("checkout.couponCode")} />
                   <Button type="button" variant="outline" className="rounded-full" disabled={!couponInput.trim()} onClick={handleApplyCoupon}>
                     {t("checkout.couponApply")}
                   </Button>

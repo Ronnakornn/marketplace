@@ -55,7 +55,9 @@
     "rows": "row(s)",
     "sortBy": "Sort by",
     "previousPage": "Previous page",
-    "nextPage": "Next page"
+    "nextPage": "Next page",
+    "navigation": "Main navigation",
+    "skipToContent": "Skip to content"
   },
   "auth": {
     "loginTitle": "Sign in",
@@ -129,7 +131,10 @@
     "verifyPhoneCode": "Verify phone code",
     "changePhone": "Change phone",
     "verifiedPhone": "Verified phone: {phone}",
-    "completePhoneSignup": "Complete phone signup"
+    "completePhoneSignup": "Complete phone signup",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "backToShopping": "Back to shopping"
   },
   "nav": {
     "admin": "Admin",

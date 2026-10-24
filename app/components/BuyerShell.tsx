@@ -6,33 +6,23 @@ import { usePathname } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import {
   BellIcon,
-  FlameIcon,
-  HomeIcon,
   MessageCircleIcon,
-  PackageIcon,
-  SearchIcon,
   ShoppingBagIcon,
   ShoppingCartIcon,
   UserCircleIcon,
 } from "lucide-react";
 import { LanguageSwitcher } from "#/components/LanguageSwitcher";
-import { Input } from "#/components/ui/input";
+import { MarketplaceSearch } from "#/components/MarketplaceSearch";
+import { buyerNavigation } from "#/components/buyer-navigation";
 import { fetchCart, fetchNotificationUnreadCount } from "#/features/buyer/api";
 import { readGuestCart } from "#/features/cart/guest-cart";
+import { GuestCartLink } from "#/features/cart/components/GuestCartLink";
 import { mergeGuestCart } from "#/features/cart/merge-guest-cart";
 import { chatUnreadQueryOptions } from "#/features/chat/queries";
 import { useLocale, useTranslations } from "#/i18n/client";
 import { useLocalePath } from "#/i18n/navigation";
 import { useSession } from "#/lib/auth-client";
 import { cn } from "#/lib/utils";
-
-const navItems = [
-  { href: "/", labelKey: "nav.home", icon: HomeIcon },
-  { href: "/search", labelKey: "nav.search", icon: SearchIcon },
-  { href: "/deals", labelKey: "common.deals", icon: FlameIcon },
-  { href: "/orders", labelKey: "nav.orders", icon: PackageIcon },
-  { href: "/profile", labelKey: "nav.profile", icon: UserCircleIcon },
-] as const;
 
 const subscribeToHydration = () => () => undefined;
 
@@ -42,7 +32,7 @@ function useHasHydrated(): boolean {
 
 export function BuyerPageShell({ children }: { children: ReactNode }) {
   return (
-    <div className="min-h-screen bg-[#f7f8fb] pb-20 text-slate-950">
+    <div className="min-h-screen bg-[#f7f8fb] pb-24 md:pb-10 text-slate-950">
       <main>{children}</main>
       <MobileBottomNavigation />
     </div>
@@ -99,26 +89,13 @@ export function BuyerTopBar({ title, searchQuery = "", prefetchLinks = true }: {
 
   return (
     <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/95 px-3 py-3 shadow-sm backdrop-blur-xl sm:px-4">
-      <div className="mx-auto flex max-w-6xl items-center gap-1.5 sm:gap-3">
-        <Link aria-label={t("common.marketplace")} href={localePath("/")} prefetch={prefetchLinks} className="flex h-10 shrink-0 items-center gap-2 rounded-full bg-orange-700 px-3 text-sm font-extrabold text-white shadow-sm transition hover:bg-orange-800">
+      <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-2 sm:gap-3">
+        <Link aria-label={t("common.marketplace")} href={localePath("/")} prefetch={prefetchLinks} className="flex h-11 shrink-0 items-center gap-2 rounded-xl bg-orange-700 px-3 text-sm font-extrabold text-white shadow-sm transition hover:bg-orange-800">
           <ShoppingBagIcon className="size-4 text-white" />
-          <span className="hidden sm:inline text-white">{t("common.marketplace")}</span>
+          <span className="hidden lg:inline text-white">{t("common.marketplace")}</span>
         </Link>
-        {/* <Link href={localePath("/categories/deals")} className="flex size-10 shrink-0 items-center justify-center rounded-full text-slate-900 transition hover:bg-orange-50 hover:text-orange-600">
-          <MenuIcon className="size-5" />
-          <span className="sr-only">{t("common.categories")}</span>
-        </Link> */}
-        <form suppressHydrationWarning action={localePath("/search")} className="flex h-10 min-w-0 flex-1 items-center gap-2 rounded-full bg-slate-100 px-3 ring-1 ring-slate-200 transition focus-within:bg-white focus-within:ring-orange-200">
-          <SearchIcon className="size-4 shrink-0 text-slate-900" />
-          <Input
-            suppressHydrationWarning
-            name="q"
-            defaultValue={searchQuery}
-            placeholder={t("home.searchPlaceholder")}
-            className="h-8 border-0 bg-transparent px-0 text-sm shadow-none focus-visible:ring-0"
-          />
-        </form>
-        <Link href={localePath(notificationHref)} prefetch={prefetchLinks} className="relative flex size-10 shrink-0 items-center justify-center rounded-full text-slate-900 transition hover:bg-orange-50 hover:text-orange-600">
+        <MarketplaceSearch action={localePath("/search")} label={t("nav.search")} placeholder={t("home.searchPlaceholder")} defaultValue={searchQuery} />
+        <Link href={localePath(notificationHref)} prefetch={prefetchLinks} className="relative flex size-11 shrink-0 items-center justify-center rounded-full text-slate-900 transition hover:bg-orange-50 hover:text-orange-600">
           <BellIcon className="size-5" />
           {notificationUnreadCount > 0 ? (
             <span className="absolute -right-0.5 -top-0.5 flex min-w-4 items-center justify-center rounded-full bg-orange-700 px-1 text-[10px] font-bold leading-4 text-white ring-2 ring-white">
@@ -128,7 +105,7 @@ export function BuyerTopBar({ title, searchQuery = "", prefetchLinks = true }: {
           <span className="sr-only">{t("common.notifications")}</span>
         </Link>
         {canUseChat ? (
-          <Link href={localePath(chatHref)} prefetch={prefetchLinks} className="relative flex size-10 shrink-0 items-center justify-center rounded-full text-slate-900 transition hover:bg-orange-50 hover:text-orange-600">
+          <Link href={localePath(chatHref)} prefetch={prefetchLinks} className="relative flex size-11 shrink-0 items-center justify-center rounded-full text-slate-900 transition hover:bg-orange-50 hover:text-orange-600">
             <MessageCircleIcon className="size-5" />
             {chatUnreadCount > 0 ? (
               <span className="absolute -right-0.5 -top-0.5 flex min-w-4 items-center justify-center rounded-full bg-orange-700 px-1 text-[10px] font-bold leading-4 text-white ring-2 ring-white">
@@ -138,8 +115,9 @@ export function BuyerTopBar({ title, searchQuery = "", prefetchLinks = true }: {
             <span className="sr-only">{t("chat.messages")}</span>
           </Link>
         ) : null}
+        {!isHydratingSession && !hydratedSession ? <GuestCartLink href={localePath("/cart")} label={t("common.cart")} /> : null}
         {canUseBuyerCart ? (
-          <Link href={localePath("/cart")} prefetch={prefetchLinks} className="relative flex size-10 shrink-0 items-center justify-center rounded-full text-slate-900 transition hover:bg-orange-50 hover:text-orange-600">
+          <Link href={localePath("/cart")} prefetch={prefetchLinks} className="relative flex size-11 shrink-0 items-center justify-center rounded-full text-slate-900 transition hover:bg-orange-50 hover:text-orange-600">
             <ShoppingCartIcon className="size-5" />
             {cartItemCount > 0 ? (
               <span className="absolute -right-0.5 -top-0.5 flex min-w-4 items-center justify-center rounded-full bg-orange-700 px-1 text-[10px] font-bold leading-4 text-white ring-2 ring-white">
@@ -166,18 +144,22 @@ export function BuyerTopBar({ title, searchQuery = "", prefetchLinks = true }: {
               <Link
                 href={localePath("/login")}
                 prefetch={prefetchLinks}
-                className="flex h-10 items-center justify-center rounded-full border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-900 no-underline transition hover:bg-slate-50"
+                className="flex h-11 items-center justify-center rounded-xl border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-900 no-underline transition hover:bg-slate-50"
               >
                 {t("common.login")}
               </Link>
             </div>
         )}
-        <div className="hidden h-10 shrink-0 md:block [&>div]:h-full"><LanguageSwitcher prefetch={prefetchLinks} /></div>
+        <div className="ml-auto h-10 shrink-0 [&>div]:h-full"><LanguageSwitcher prefetch={prefetchLinks} /></div>
       </div>
-      <div className={cn("mx-auto mt-2 flex max-w-6xl items-center justify-between gap-3", { "md:hidden": !title })}>
-        {title ? <p className="min-w-0 truncate text-xs font-semibold text-orange-700">{title}</p> : null}
-        <div className="ml-auto shrink-0 md:hidden"><LanguageSwitcher prefetch={prefetchLinks} /></div>
-      </div>
+      <nav aria-label={t("common.navigation")} className="mx-auto hidden max-w-6xl items-center gap-1 pt-3 md:flex">
+        {buyerNavigation.map(({ href, labelKey, icon: Icon }) => {
+          const target = localePath(href);
+          const active = href === "/" ? pathname === target : pathname === target || pathname.startsWith(`${target}/`);
+          return <Link key={href} href={target} prefetch={prefetchLinks} aria-current={active ? "page" : undefined} className={cn("inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold", active ? "bg-orange-50 text-orange-800" : "text-slate-600 hover:bg-slate-100 hover:text-slate-950")}><Icon aria-hidden="true" className="size-4" />{t(labelKey)}</Link>;
+        })}
+        {title ? <p className="ml-auto truncate text-sm text-slate-500">{title}</p> : null}
+      </nav>
     </header>
   );
 }
@@ -192,22 +174,23 @@ export function MobileBottomNavigation({ prefetchLinks = true }: { prefetchLinks
     || (pathname.startsWith(`${localePath("/orders")}/`) && /\/(review|returns\/new)$/.test(pathname));
   if (hasActionBar) return null;
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-50 border-t border-slate-200 bg-white/95 px-2 pb-[max(env(safe-area-inset-bottom),0.4rem)] pt-1.5 shadow-[0_-10px_30px_rgba(15,23,42,0.08)] backdrop-blur-xl md:hidden">
+    <nav aria-label={t("common.navigation")} className="fixed inset-x-0 bottom-0 z-50 border-t border-slate-200 bg-white/95 px-2 pb-[max(env(safe-area-inset-bottom),0.4rem)] pt-1.5 shadow-[0_-10px_30px_rgba(15,23,42,0.08)] backdrop-blur-xl md:hidden">
       <div className="mx-auto grid max-w-md grid-cols-5">
-        {navItems.map(({ href, labelKey, icon: Icon }) => {
+        {buyerNavigation.map(({ href, labelKey, icon: Icon }) => {
           const localizedHref = localePath(href);
-          const active = href === "/" ? pathname === localizedHref : pathname.startsWith(localizedHref);
+          const active = href === "/" ? pathname === localizedHref : (pathname === localizedHref || pathname.startsWith(`${localizedHref}/`));
           return (
             <Link
               key={href}
+              aria-current={active ? "page" : undefined}
               href={localizedHref}
               prefetch={prefetchLinks}
               className={cn(
-                "flex flex-col items-center gap-1 rounded-xl px-1 py-1 text-[11px] font-semibold",
+                "flex min-h-12 flex-col items-center justify-center gap-1 rounded-xl px-1 py-2 text-[11px] font-semibold",
                 active ? "bg-orange-50 text-orange-700" : "text-slate-900",
               )}
             >
-              <Icon className="size-5" />
+              <Icon aria-hidden="true" className="size-5" />
               <span>{t(labelKey)}</span>
             </Link>
           );

@@ -55,7 +55,9 @@
     "rows": "แถว",
     "sortBy": "เรียงตาม",
     "previousPage": "หน้าก่อนหน้า",
-    "nextPage": "หน้าถัดไป"
+    "nextPage": "หน้าถัดไป",
+    "navigation": "เมนูหลัก",
+    "skipToContent": "ข้ามไปยังเนื้อหา"
   },
   "auth": {
     "loginTitle": "เข้าสู่ระบบ",
@@ -129,7 +131,10 @@
     "verifyPhoneCode": "ยืนยันรหัสโทรศัพท์",
     "changePhone": "เปลี่ยนเบอร์โทร",
     "verifiedPhone": "เบอร์โทรที่ยืนยันแล้ว: {phone}",
-    "completePhoneSignup": "สมัครสมาชิกด้วยเบอร์โทรให้เสร็จ"
+    "completePhoneSignup": "สมัครสมาชิกด้วยเบอร์โทรให้เสร็จ",
+    "showPassword": "แสดงรหัสผ่าน",
+    "hidePassword": "ซ่อนรหัสผ่าน",
+    "backToShopping": "กลับไปเลือกซื้อสินค้า"
   },
   "nav": {
     "admin": "ผู้ดูแลระบบ",

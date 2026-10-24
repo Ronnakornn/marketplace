@@ -6,20 +6,17 @@ import {
   FlameIcon,
   Grid3X3Icon,
   HeartIcon,
-  HomeIcon,
   MapPinIcon,
   PackageIcon,
-  SearchIcon,
   ShoppingBagIcon,
-  ShoppingCartIcon,
   SparklesIcon,
   StarIcon,
   TicketPercentIcon,
-  UserCircleIcon,
 } from "lucide-react";
 import { Badge } from "#/components/ui/badge";
 import { Button } from "#/components/ui/button";
-import { Input } from "#/components/ui/input";
+import { MarketplaceSearch } from "#/components/MarketplaceSearch";
+import { buyerNavigation } from "#/components/buyer-navigation";
 import { GuestAddToCartButton } from "#/features/cart/components/GuestAddToCartButton";
 import { GuestCartLink } from "#/features/cart/components/GuestCartLink";
 import type { BuyerProduct } from "#/features/product/queries";
@@ -122,38 +119,22 @@ export function MarketplaceGuestHome({ initialHome, locale }: { initialHome: Dis
 function GuestTopBar({ locale, t }: { locale: Locale; t: Translator }) {
   const localePath = (pathname: string) => withLocale(pathname, locale);
   return (
-    <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/95 px-3 py-2 shadow-sm backdrop-blur-xl">
-      <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-2 sm:gap-3 md:flex-nowrap">
-        <Link aria-label={t("common.marketplace")} href={localePath("/")} prefetch={false} className="flex h-10 shrink-0 items-center gap-2 rounded-full bg-orange-700 px-3 text-sm font-extrabold text-white shadow-sm transition hover:bg-orange-800">
-          <ShoppingBagIcon className="size-4 text-white" />
-          <span className="hidden text-white sm:inline">{t("common.marketplace")}</span>
+    <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/95 px-3 py-3 shadow-sm backdrop-blur-xl sm:px-4">
+      <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-2 sm:gap-3">
+        <Link aria-label={t("common.marketplace")} href={localePath("/")} prefetch={false} className="flex h-11 shrink-0 items-center gap-2 rounded-xl bg-orange-700 px-3 text-sm font-extrabold text-white transition hover:bg-orange-800">
+          <ShoppingBagIcon aria-hidden="true" className="size-5" /><span className="hidden lg:inline">{t("common.marketplace")}</span>
         </Link>
-        <form action={localePath("/search")} className="flex h-10 min-w-0 flex-1 items-center gap-2 rounded-full bg-slate-100 px-3 ring-1 ring-slate-200 transition focus-within:bg-white focus-within:ring-orange-200">
-          <SearchIcon className="size-4 shrink-0 text-slate-900" />
-          <Input name="q" placeholder={t("home.searchPlaceholder")} className="h-8 border-0 bg-transparent px-0 text-sm shadow-none focus-visible:ring-0" />
-        </form>
-        <Link href={localePath("/notifications")} prefetch={false} className="relative flex size-10 shrink-0 items-center justify-center rounded-full text-slate-900 transition hover:bg-orange-50 hover:text-orange-600">
-          <BellIcon className="size-5" />
-          <span className="sr-only">{t("common.notifications")}</span>
-        </Link>
+        <MarketplaceSearch action={localePath("/search")} label={t("nav.search")} placeholder={t("home.searchPlaceholder")} />
+        <Link href={localePath("/notifications")} prefetch={false} className="flex size-11 shrink-0 items-center justify-center rounded-xl text-slate-700 hover:bg-orange-50 hover:text-orange-700"><BellIcon aria-hidden="true" className="size-5" /><span className="sr-only">{t("common.notifications")}</span></Link>
         <GuestCartLink href={localePath("/cart")} label={t("nav.cart")} />
-        <Link href={localePath("/login")} prefetch={false} className="flex h-10 shrink-0 items-center justify-center rounded-full border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-900 no-underline transition hover:bg-slate-50">{t("common.login")}</Link>
-        <div className="ml-auto flex w-full justify-end md:w-auto md:shrink-0">
-        <div className="flex h-10 items-center gap-1 rounded-full border border-slate-200 bg-white p-1" aria-label={t("common.language")}>
-          {locales.map((targetLocale) => (
-            <Link
-              key={targetLocale}
-              href={`/${targetLocale}`}
-              prefetch={false}
-              hrefLang={targetLocale}
-              className={`rounded-full px-2 py-1 text-xs font-bold no-underline transition ${locale === targetLocale ? "bg-white !text-slate-950 shadow-sm" : "text-slate-700 hover:text-slate-950"}`}
-            >
-              {targetLocale === "th" ? "ไทย" : "EN"}
-            </Link>
-          ))}
-        </div>
-        </div>
+        <Link href={localePath("/login")} prefetch={false} className="flex h-11 shrink-0 items-center justify-center rounded-xl border border-slate-300 bg-white px-3 text-xs font-semibold text-slate-900 hover:bg-slate-50">{t("common.login")}</Link>
+        <nav className="ml-auto flex h-10 shrink-0 items-center gap-1 rounded-full bg-slate-100 p-1" aria-label={t("common.language")}>
+          {locales.map((targetLocale) => <Link key={targetLocale} href={`/${targetLocale}`} prefetch={false} hrefLang={targetLocale} aria-current={locale === targetLocale ? "true" : undefined} className={`rounded-full px-2 py-1 text-xs font-bold ${locale === targetLocale ? "bg-white text-slate-950 shadow-sm" : "text-slate-600 hover:text-slate-950"}`}>{targetLocale === "th" ? "ไทย" : "EN"}</Link>)}
+        </nav>
       </div>
+      <nav aria-label={t("common.navigation")} className="mx-auto hidden max-w-6xl items-center gap-1 pt-3 md:flex">
+        {buyerNavigation.map(({ href, labelKey, icon: Icon }) => <Link key={href} href={localePath(href)} prefetch={false} aria-current={href === "/" ? "page" : undefined} className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold ${href === "/" ? "bg-orange-50 text-orange-800" : "text-slate-600 hover:bg-slate-100 hover:text-slate-950"}`}><Icon aria-hidden="true" className="size-4" />{t(labelKey)}</Link>)}
+      </nav>
     </header>
   );
 }
@@ -199,9 +180,9 @@ function FlashSaleSection({ flashSale, loginHref, localePath, formatMoney, t }: 
 
 function CategoryGrid({ categories, localePath, t }: { categories: Array<{ id: string; slug: string; label: string; className: string }>; localePath: (path: string) => string; t: Translator }) {
   return (
-    <section className="mt-5 rounded-3xl bg-white p-3 shadow-sm ring-1 ring-slate-200/70 sm:p-4">
+    <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
       <div className="mb-3 flex items-center justify-between"><h2 className="text-lg font-extrabold text-slate-950">{t("common.categories")}</h2><Grid3X3Icon className="size-5 text-slate-900" /></div>
-      <div className="grid grid-cols-5 gap-2 sm:grid-cols-10">{categories.map(({ slug, label, className }) => <Link key={slug} href={localePath(`/categories/${slug}`)} prefetch={false} className="group flex min-w-0 flex-col items-center gap-2 rounded-2xl p-2 transition hover:bg-slate-50"><span className={`flex size-11 items-center justify-center rounded-2xl ${className}`}><PackageIcon className="size-5" /></span><span className="w-full truncate text-center text-[11px] font-semibold text-slate-900">{label}</span></Link>)}</div>
+      <div className="grid grid-cols-3 gap-2 min-[400px]:grid-cols-4 sm:grid-cols-6 lg:grid-cols-8">{categories.map(({ slug, label, className }) => <Link key={slug} href={localePath(`/categories/${slug}`)} prefetch={false} className="group flex min-w-0 flex-col items-center gap-2 rounded-2xl px-2 py-3 transition hover:bg-orange-50"><span className={`flex size-11 items-center justify-center rounded-2xl ${className}`}><PackageIcon className="size-5" /></span><span className="w-full break-words text-center text-xs font-medium leading-5 text-slate-700">{label}</span></Link>)}</div>
     </section>
   );
 }
@@ -239,7 +220,7 @@ function GuestProductCard({ product, localePath, formatMoney, eagerImage = false
       <div className="space-y-2 p-3">
         <Link href={localePath(`/products/${product.id}`)} prefetch={false} className="block rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500"><h3 className="line-clamp-2 min-h-[2.5rem] text-sm font-bold leading-5 text-slate-900">{product.title}</h3></Link>
         {product.brand ? <p className="truncate text-xs font-medium text-slate-500">{product.brand.name}</p> : null}
-        <div className="flex min-h-12 items-end justify-between gap-2"><div className="min-w-0 flex-1"><p className="truncate text-base font-bold text-orange-700" title={priceLabel}>{priceLabel}</p>{product.originalPrice && compareMinorUnits(product.originalPrice, product.minPrice) > 0 ? <p className="truncate text-xs text-slate-600 line-through" title={formatMoney(product.originalPrice, product.currency)}>{formatMoney(product.originalPrice, product.currency)}</p> : null}</div><span className="shrink-0 text-xs text-slate-500">{isOutOfStock ? t("common.unavailable") : t("product.soldCount").replace("{count}", String(product.soldCount))}</span></div>
+        <div className="flex min-h-12 flex-col items-start gap-1"><div className="min-w-0 flex-1"><p className="break-words text-base font-bold leading-6 text-orange-700 [overflow-wrap:anywhere]" title={priceLabel}>{priceLabel}</p>{product.originalPrice && compareMinorUnits(product.originalPrice, product.minPrice) > 0 ? <p className="break-words text-xs text-slate-500 line-through [overflow-wrap:anywhere]" title={formatMoney(product.originalPrice, product.currency)}>{formatMoney(product.originalPrice, product.currency)}</p> : null}</div><span className="shrink-0 text-xs text-slate-500">{isOutOfStock ? t("common.unavailable") : t("product.soldCount").replace("{count}", String(product.soldCount))}</span></div>
         <div className="flex items-center justify-between gap-2 text-xs text-slate-500"><span className="flex items-center gap-1"><StarIcon className="size-3.5 fill-amber-400 text-amber-400" />{product.rating.toFixed(1)}</span><span className="flex min-w-0 items-center gap-1"><MapPinIcon className="size-3.5 shrink-0" /><span className="truncate">{product.shop.location}</span></span></div>
         <div className="flex min-h-9 items-center justify-between gap-2"><Badge variant="outline" className="min-w-0 max-w-full truncate rounded-full border-orange-200 bg-orange-50 font-normal text-orange-700">{product.shop.name}</Badge>{quickAddVariant ? <GuestAddToCartButton variantId={quickAddVariant.id} label={quickAddLabel} addedLabel={t("cart.handoffAddedTitle")} item={{ productId: product.id, title: product.title, variantTitle: quickAddVariant.title, imageUrl: image, unitPrice: quickAddVariant.price, currency: quickAddVariant.currency }} /> : <Link href={localePath(`/products/${product.id}`)} prefetch={false} className="shrink-0 rounded-full border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-700 hover:border-orange-300 hover:text-orange-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500" aria-label={quickAddLabel}>{t("common.details")}</Link>}</div>
         <p className="min-h-4 truncate text-[11px] leading-4 text-slate-500" aria-live="polite">{quickAddVariant ? "\u00a0" : "\u00a0"}</p>
@@ -255,19 +236,11 @@ function ProductVisual({ product, compact = false, t }: { product: MarketplacePr
 
 function FeaturedShopsSection({ shops, localePath, t }: { shops: MarketplaceShop[]; localePath: (path: string) => string; t: Translator }) {
   if (!shops.length) return <SectionEmptyState title={t("home.featuredShopsEmptyTitle")} description={t("home.featuredShopsEmptyDescription")} />;
-  return <section className="mt-5 rounded-3xl bg-white p-3 shadow-sm ring-1 ring-slate-200/70 sm:p-4"><div className="mb-3 flex items-center justify-between"><h2 className="text-lg font-extrabold text-slate-950">{t("home.featuredShopsTitle")}</h2><ShoppingBagIcon className="size-5 text-orange-500" /></div><div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{shops.map((shop) => <Link key={shop.id} href={localePath(`/shops/${shop.slug || shop.id}`)} prefetch={false} className="min-w-0 rounded-2xl border border-slate-100 p-3 transition hover:bg-slate-50"><p className="truncate text-sm font-extrabold text-slate-950">{shop.name}</p><p className="mt-1 text-xs text-slate-900">{t("buyer.productsCount").replace("{count}", shop.productCount.toLocaleString())} · {t("buyer.followersCount").replace("{count}", shop.followerCount.toLocaleString())}</p><p className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-amber-700"><StarIcon className="size-3 fill-amber-400 text-amber-400" /> {shop.ratingAverage.toFixed(1)} ({shop.ratingCount})</p></Link>)}</div></section>;
+  return <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6"><div className="mb-3 flex items-center justify-between"><h2 className="text-lg font-extrabold text-slate-950">{t("home.featuredShopsTitle")}</h2><ShoppingBagIcon className="size-5 text-orange-500" /></div><div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{shops.map((shop) => <Link key={shop.id} href={localePath(`/shops/${shop.slug || shop.id}`)} prefetch={false} className="min-w-0 rounded-2xl border border-slate-100 p-3 transition hover:bg-slate-50"><p className="truncate text-sm font-extrabold text-slate-950">{shop.name}</p><p className="mt-1 text-xs text-slate-900">{t("buyer.productsCount").replace("{count}", shop.productCount.toLocaleString())} · {t("buyer.followersCount").replace("{count}", shop.followerCount.toLocaleString())}</p><p className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-amber-700"><StarIcon className="size-3 fill-amber-400 text-amber-400" /> {shop.ratingAverage.toFixed(1)} ({shop.ratingCount})</p></Link>)}</div></section>;
 }
 
 function GuestMobileNavigation({ locale, t }: { locale: Locale; t: Translator }) {
-  const items = [
-    ["/", "nav.home", HomeIcon],
-    ["/search", "nav.search", SearchIcon],
-    ["/deals", "common.deals", FlameIcon],
-    ["/cart", "nav.cart", ShoppingCartIcon],
-    ["/orders", "nav.orders", PackageIcon],
-    ["/profile", "nav.profile", UserCircleIcon],
-  ] as const;
-  return <nav className="fixed inset-x-0 bottom-0 z-50 border-t border-slate-200 bg-white/95 px-2 pb-[max(env(safe-area-inset-bottom),0.4rem)] pt-1.5 shadow-[0_-10px_30px_rgba(15,23,42,0.08)] backdrop-blur-xl md:hidden"><div className="mx-auto grid max-w-md grid-cols-6">{items.map(([href, label, Icon]) => <Link key={href} href={withLocale(href, locale)} prefetch={false} className={`flex flex-col items-center gap-1 rounded-xl px-1 py-1 text-[11px] font-semibold ${href === "/" ? "bg-orange-50 text-orange-700" : "text-slate-900"}`}><Icon className="size-5" /><span>{t(label)}</span></Link>)}</div></nav>;
+  return <nav aria-label={t("common.navigation")} className="fixed inset-x-0 bottom-0 z-50 border-t border-slate-200 bg-white/95 px-2 pb-[max(env(safe-area-inset-bottom),0.4rem)] pt-1.5 shadow-[0_-10px_30px_rgba(15,23,42,0.08)] backdrop-blur-xl md:hidden"><div className="mx-auto grid max-w-md grid-cols-5">{buyerNavigation.map(({ href, labelKey, icon: Icon }) => <Link key={href} href={withLocale(href, locale)} prefetch={false} aria-current={href === "/" ? "page" : undefined} className={`flex min-h-12 flex-col items-center justify-center gap-1 rounded-xl px-1 py-2 text-[11px] font-semibold ${href === "/" ? "bg-orange-50 text-orange-700" : "text-slate-700"}`}><Icon aria-hidden="true" className="size-5" /><span>{t(labelKey)}</span></Link>)}</div></nav>;
 }
 
 function SectionEmptyState({ title, description }: { title: string; description: string }) {

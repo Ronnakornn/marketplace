@@ -174,6 +174,17 @@ describe("ProfilePage", () => {
     vi.mocked(fetchAffiliateStats).mockResolvedValue({ clicks: 0, conversions: 0, commissionCents: "0" });
   });
 
+  it("puts shopping shortcuts before account editing and keeps sign out last", async () => {
+    renderWithClient(<ProfilePage />);
+    const orders = await screen.findByRole("link", { name: "My orders" });
+    const name = screen.getByLabelText("Name");
+    const logout = screen.getByRole("button", { name: "Sign out" });
+    expect(orders.compareDocumentPosition(name) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(name.compareDocumentPosition(logout) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(name.getAttribute("autocomplete")).toBe("name");
+    expect(screen.getByLabelText("Phone").getAttribute("autocomplete")).toBe("tel");
+  });
+
   it("hides the Affiliate shortcut when the program is disabled", async () => {
     vi.mocked(fetchAffiliateStats).mockRejectedValue(new ApiClientError("Affiliate feature is disabled", 403, "AFFILIATE_DISABLED"));
     const { client } = renderWithClient(<ProfilePage />);

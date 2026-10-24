@@ -35,6 +35,13 @@ describe('LoginForm hydration', () => {
       expect(submit.disabled).toBe(false)
       fireEvent.change(email, { target: { value: 'buyer@example.test' } })
       fireEvent.change(password, { target: { value: 'TestPass123!' } })
+      expect(password.autocomplete).toBe('current-password')
+      fireEvent.click(within(container).getByRole('button', { name: 'auth.showPassword' }))
+      expect(password.type).toBe('text')
+      expect(password.value).toBe('TestPass123!')
+      fireEvent.click(within(container).getByRole('button', { name: 'auth.hidePassword' }))
+      expect(password.type).toBe('password')
+      expect(within(container).getByRole('link', { name: 'auth.backToShopping' }).getAttribute('href')).toBe('/en/')
       expect(email.value).toBe('buyer@example.test')
       fireEvent.click(within(container).getByRole('button', { name: 'auth.signIn' }))
       await waitFor(() => expect(signIn.email).toHaveBeenCalledWith({ email: 'buyer@example.test', password: 'TestPass123!' }))
@@ -45,3 +52,5 @@ describe('LoginForm hydration', () => {
     }
   })
 })
+
+vi.mock("#/i18n/navigation", () => ({ useLocalePath: () => (path: string) => `/en${path}` }))

@@ -49,3 +49,5 @@ describe('SignupForm hydration', () => {
     }
   })
 })
+
+vi.mock("#/i18n/navigation", () => ({ useLocalePath: () => (path: string) => `/en${path}` }))

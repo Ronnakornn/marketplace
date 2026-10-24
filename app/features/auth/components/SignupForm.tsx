@@ -1,6 +1,9 @@
 "use client";
 
 import Link from "next/link";
+import { useLocalePath } from "#/i18n/navigation";
+import { ArrowLeftIcon } from "lucide-react";
+import { PasswordInput } from "./PasswordInput";
 import { useRouter } from "next/navigation";
 import { useMutation } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
@@ -10,6 +13,7 @@ import { SocialSignInButtons } from "./SocialSignInButtons";
 
 export function SignupForm({ nextPath }: { nextPath?: string | null }) {
   const t = useTranslations();
+  const localePath = useLocalePath();
   const router = useRouter();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -28,7 +32,7 @@ export function SignupForm({ nextPath }: { nextPath?: string | null }) {
       if (result.error) {
         setError(result.error.message ?? t("auth.signUpFailed"));
       } else {
-        router.push(`/verify-email?email=${encodeURIComponent(email)}`);
+        router.push(`${localePath("/verify-email")}?email=${encodeURIComponent(email)}`);
       }
     } catch {
       setError(t("auth.unexpectedError"));
@@ -37,7 +41,8 @@ export function SignupForm({ nextPath }: { nextPath?: string | null }) {
 
   return (
     <div className="page-wrap auth-page flex min-h-[calc(100vh-80px)] items-center justify-center px-4 py-12">
-      <div className="island-shell auth-card w-full max-w-md rounded-2xl p-8">
+      <div className="island-shell auth-card w-full max-w-md rounded-2xl p-6 sm:p-8">
+        <Link href={localePath("/")} className="mb-6 inline-flex min-h-11 items-center gap-2 text-sm font-semibold"><ArrowLeftIcon aria-hidden="true" className="size-4" />{t("auth.backToShopping")}</Link>
         <h1 className="mb-2 text-2xl font-bold text-[var(--sea-ink)]">
           {t("auth.signupTitle")}
         </h1>
@@ -47,7 +52,7 @@ export function SignupForm({ nextPath }: { nextPath?: string | null }) {
 
         <SocialSignInButtons nextPath={nextPath} />
         {error && (
-          <div className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+          <div role="alert" className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
             {error}
           </div>
         )}
@@ -62,6 +67,7 @@ export function SignupForm({ nextPath }: { nextPath?: string | null }) {
             </label>
             <input
               id="name"
+              autoComplete="name"
               type="text"
               required
               disabled={!hydrated}
@@ -81,6 +87,7 @@ export function SignupForm({ nextPath }: { nextPath?: string | null }) {
             </label>
             <input
               id="email"
+              autoComplete="email"
               type="email"
               required
               disabled={!hydrated}
@@ -98,9 +105,9 @@ export function SignupForm({ nextPath }: { nextPath?: string | null }) {
             >
               {t("auth.password")}
             </label>
-            <input
+            <PasswordInput
               id="password"
-              type="password"
+              autoComplete="new-password"
               required
               disabled={!hydrated}
               minLength={8}
@@ -114,7 +121,7 @@ export function SignupForm({ nextPath }: { nextPath?: string | null }) {
           <button
             type="submit"
             disabled={!hydrated || signupMutation.isPending}
-            className="w-full rounded-full bg-[var(--lagoon-deep)] px-5 py-2.5 text-sm font-semibold text-white transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-50"
+            className="w-full rounded-full bg-[var(--lagoon-deep)] px-5 py-2.5 text-sm font-semibold text-white transition hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {signupMutation.isPending ? t("auth.creatingAccount") : t("auth.createAccount")}
           </button>
@@ -123,7 +130,7 @@ export function SignupForm({ nextPath }: { nextPath?: string | null }) {
         <p className="mt-5 text-center text-sm text-[var(--sea-ink-soft)]">
           {t("auth.hasAccount")} {" "}
           <Link
-            href="/login"
+            href={localePath("/login")}
             className="font-medium text-[var(--lagoon-deep)] hover:underline"
           >
             {t("auth.signIn")}

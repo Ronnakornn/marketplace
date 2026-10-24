@@ -83,6 +83,24 @@ afterEach(() => {
 });
 
 describe("buyer shell smoke", () => {
+  it("provides a named GET search with an explicit submit action", () => {
+    renderWithClient(<BuyerTopBar searchQuery="shirt" />);
+    const search = screen.getByRole("search", { name: "nav.search" });
+    expect(search.getAttribute("action")).toBe("/en/search");
+    expect(screen.getByRole<HTMLInputElement>("searchbox", { name: "nav.search" }).value).toBe("shirt");
+    expect(screen.getByRole("button", { name: "nav.search" }).getAttribute("type")).toBe("submit");
+  });
+
+  it("announces the current destination without matching an unrelated route prefix", () => {
+    pathname = "/en/orders/order-1";
+    const { unmount } = renderWithClient(<MobileBottomNavigation />);
+    expect(screen.getByRole("link", { name: "nav.orders" }).getAttribute("aria-current")).toBe("page");
+    unmount();
+    pathname = "/en/orders-extra";
+    renderWithClient(<MobileBottomNavigation />);
+    expect(document.querySelector('[aria-current="page"]')).toBeNull();
+  });
+
   it("uses the complete chat unread summary without loading room history", async () => {
     renderWithClient(<BuyerTopBar />);
     await waitFor(() => expect(fetchChatUnreadCount).toHaveBeenCalledWith("buyer", undefined));

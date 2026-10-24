@@ -358,25 +358,25 @@ function CategoryGrid({
   const t = useTranslations();
   const localePath = useLocalePath();
   return (
-    <section className="mt-5 rounded-3xl bg-white p-3 shadow-sm ring-1 ring-slate-200/70 sm:p-4">
+    <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
       <div className="mb-3 flex items-center justify-between">
         <h2 className="text-lg font-extrabold text-slate-950">{t("common.categories")}</h2>
         <Grid3X3Icon className="size-5 text-slate-900" />
       </div>
-      {isLoading ? <div className="grid grid-cols-5 gap-2 sm:grid-cols-10">{Array.from({ length: 10 }).map((_, index) => <Skeleton key={index} className="h-20 rounded-2xl" />)}</div> : null}
-      <div className="grid grid-cols-5 gap-2 sm:grid-cols-10">
+      {isLoading ? <div className="grid grid-cols-3 gap-2 min-[400px]:grid-cols-4 sm:grid-cols-6 lg:grid-cols-8">{Array.from({ length: 10 }).map((_, index) => <Skeleton key={index} className="h-20 rounded-2xl" />)}</div> : null}
+      <div className="grid grid-cols-3 gap-2 min-[400px]:grid-cols-4 sm:grid-cols-6 lg:grid-cols-8">
         {categories.map(({ id, slug, label, className }) => (
           <Link
             key={slug}
             href={localePath(`/categories/${slug}`)}
             prefetch={false}
             onClick={() => trackDiscoveryEvent({ eventType: "category_viewed", categoryId: id, source: "marketplace_home_categories" })}
-            className="group flex min-w-0 flex-col items-center gap-2 rounded-2xl p-2 transition hover:bg-slate-50"
+            className="group flex min-w-0 flex-col items-center gap-2 rounded-2xl px-2 py-3 transition hover:bg-orange-50"
           >
             <span className={`flex size-11 items-center justify-center rounded-2xl ${className}`}>
               <PackageIcon className="size-5" />
             </span>
-            <span className="w-full truncate text-center text-[11px] font-semibold text-slate-900">
+            <span className="w-full break-words text-center text-xs font-medium leading-5 text-slate-700">
               {label}
             </span>
           </Link>
@@ -479,7 +479,7 @@ function FeaturedShopsSection({ shops, isLoading }: { shops: MarketplaceShop[]; 
   if (isLoading) return <Skeleton className="mt-5 h-40 rounded-3xl" />;
   if (shops.length === 0) return <SectionEmptyState title={t("home.featuredShopsEmptyTitle")} description={t("home.featuredShopsEmptyDescription")} />;
   return (
-    <section className="mt-5 rounded-3xl bg-white p-3 shadow-sm ring-1 ring-slate-200/70 sm:p-4">
+    <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
       <div className="mb-3 flex items-center justify-between">
         <h2 className="text-lg font-extrabold text-slate-950">{t("home.featuredShopsTitle")}</h2>
         <ShoppingBagIcon className="size-5 text-orange-500" />
