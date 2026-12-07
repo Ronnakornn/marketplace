@@ -7,7 +7,7 @@ import type { ReactNode } from "react";
 import { useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CoinsIcon, CreditCardIcon, MapPinIcon, PackageCheckIcon, TicketIcon, TruckIcon } from "lucide-react";
+import { CheckCircle2Icon, CoinsIcon, CreditCardIcon, MapPinIcon, PackageCheckIcon, TicketIcon, TruckIcon } from "lucide-react";
 import { BuyerEmptyState, BuyerErrorState, BuyerLoadingList } from "#/components/BuyerState";
 import { BuyerTopBar } from "#/components/BuyerShell";
 import { Button } from "#/components/ui/button";
@@ -162,10 +162,33 @@ export function CheckoutPage() {
     return <span>{formatMoney(quoteQuery.data.grandTotal, quoteQuery.data.currency)}</span>;
   };
 
+  if (checkoutMutation.isSuccess) {
+    return <>
+      <BuyerTopBar />
+      <div className="mx-auto max-w-2xl px-3 py-8 sm:py-12">
+        <section className="rounded-2xl border border-slate-200 bg-white p-6 text-center shadow-sm sm:p-8">
+          <CheckCircle2Icon aria-hidden="true" className="mx-auto mb-4 size-12 text-emerald-600" />
+          <h1 className="text-2xl font-bold tracking-tight text-slate-950">{t("checkout.createdTitle")}</h1>
+          <p role="status" className="mt-3 break-words font-semibold text-slate-700">{t("checkout.orderCreated").replace("{orderNo}", checkoutMutation.data.orderNo)}</p>
+          <p className="mt-2 text-sm leading-6 text-slate-600">{t("checkout.paymentNextStep")}</p>
+          <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:justify-center">
+            <Button asChild className="h-12 rounded-2xl bg-orange-600 px-6 hover:bg-orange-700">
+              <Link href={checkoutMutation.data.paymentUrl}>{t("checkout.viewPaymentStatus")}</Link>
+            </Button>
+            <Button asChild variant="outline" className="h-12 rounded-2xl px-6">
+              <Link href={localePath(`/orders/${checkoutMutation.data.orderId}`)}>{t("checkout.viewOrder")}</Link>
+            </Button>
+          </div>
+        </section>
+      </div>
+    </>;
+  }
+
   return (
     <>
-      <BuyerTopBar title={t("checkout.title")} />
+      <BuyerTopBar />
       <div className="mx-auto max-w-5xl space-y-4 px-3 pb-28 pt-4">
+        <h1 className="text-2xl font-bold tracking-tight text-slate-950">{t("checkout.title")}</h1>
         {cartQuery.isLoading ? <BuyerLoadingList /> : null}
         {cartQuery.isError ? <BuyerErrorState message={cartQuery.error.message} onRetry={() => void cartQuery.refetch()} /> : null}
         {cartQuery.isSuccess && itemCount === 0 ? (
@@ -338,16 +361,7 @@ export function CheckoutPage() {
         ) : null}
       </div>
 
-      {checkoutMutation.isSuccess ? (
-        <div className="fixed inset-x-0 bottom-0 z-50 border-t border-emerald-200 bg-white p-3 pb-[max(env(safe-area-inset-bottom),0.75rem)] shadow-[0_-12px_30px_rgba(15,23,42,0.12)]">
-          <p className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 text-sm text-emerald-700">
-            <span>{t("checkout.orderCreated").replace("{orderNo}", checkoutMutation.data.orderNo)}</span>
-            <Button asChild className="rounded-2xl bg-emerald-600 hover:bg-emerald-700">
-              <Link href={checkoutMutation.data.paymentUrl}>{t("checkout.viewPaymentStatus")}</Link>
-            </Button>
-          </p>
-        </div>
-      ) : cartQuery.data && itemCount > 0 ? (
+      {cartQuery.data && itemCount > 0 ? (
         <div className="fixed inset-x-0 bottom-0 z-50 border-t border-slate-200 bg-white p-3 pb-[max(env(safe-area-inset-bottom),0.75rem)] shadow-[0_-12px_30px_rgba(15,23,42,0.12)]">
           <div className="mx-auto flex max-w-5xl items-center justify-between gap-3">
             <div className="text-lg font-bold">{renderQuoteTotal()}</div>

@@ -29,8 +29,8 @@ export default function Header() {
   }
 
   return (
-    <header className="sticky top-0 z-50 border-b border-[var(--line)] bg-[var(--header-bg)] px-4 backdrop-blur-lg">
-      <nav className="page-wrap flex items-center gap-3 py-3 sm:py-4">
+    <header className="site-header sticky top-0 z-50 border-b border-[var(--line)] bg-[var(--header-bg)] px-4 backdrop-blur-lg">
+      <nav className="page-wrap flex flex-wrap items-center gap-3 py-3 sm:py-4">
         <Link
           href={localePath("/")}
           className="inline-flex items-center gap-2 rounded-full border border-[var(--chip-line)] bg-[var(--chip-bg)] px-3 py-1.5 text-sm font-semibold text-[var(--sea-ink)] no-underline shadow-[0_8px_24px_rgba(30,90,72,0.08)] sm:px-4 sm:py-2"
@@ -42,14 +42,14 @@ export default function Header() {
           {t("common.marketplace")}
         </Link>
 
-        <div className="ml-auto flex items-center gap-2">
+        <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-2">
           <ThemeToggle />
           <LanguageSwitcher />
 
           {!isPending && (
             <>
               {session ? (
-                <div className="flex items-center gap-3">
+                <div className="flex min-w-0 flex-wrap items-center justify-end gap-3">
                   {isAdminRole(session.user.role) && (
                     <Link
                       href={localePath("/admin")}
@@ -58,7 +58,7 @@ export default function Header() {
                       {t("common.admin")}
                     </Link>
                   )}
-                  <span className="hidden text-sm text-[var(--sea-ink-soft)] sm:inline">
+                  <span className="hidden max-w-48 truncate text-sm text-[var(--sea-ink-soft)] sm:inline">
                     {session.user.name}
                   </span>
                   <button

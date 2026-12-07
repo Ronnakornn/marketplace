@@ -52,22 +52,29 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-async function openReport() {
+async function openReport(compact = false) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
   render(
     <QueryClientProvider client={client}>
       <I18nProvider locale="en" messages={messages} fallbackMessages={messages}>
-        <AdminAnalytics />
+        <AdminAnalytics compact={compact} />
       </I18nProvider>
     </QueryClientProvider>,
   );
   await waitFor(() => expect(transport.get).toHaveBeenCalledTimes(2));
 }
 
+it("keeps embedded dashboard analytics below the page heading", async () => {
+  await openReport(true);
+  expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
+  expect(screen.getByRole("heading", { level: 2, name: messages.admin.reporting.analytics })).toBeTruthy();
+});
+
 it("stages filters until Apply and blocks exporting unapplied changes", async () => {
   await openReport();
+  expect(screen.getByRole("heading", { level: 1, name: messages.admin.reporting.analytics })).toBeTruthy();
   fireEvent.change(screen.getByLabelText(messages.admin.reporting.from), {
     target: { value: "2026-10-01" },
   });

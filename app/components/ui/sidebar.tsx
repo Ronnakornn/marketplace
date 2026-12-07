@@ -164,6 +164,7 @@ function Sidebar({
 }) {
   const { isMobile, state, openMobile, setOpenMobile } = useSidebar()
   const t = useTranslations()
+  const returnFocusRef = React.useRef<HTMLElement | null>(null)
 
   if (collapsible === "none") {
     return (
@@ -188,6 +189,15 @@ function Sidebar({
           data-slot="sidebar"
           data-mobile="true"
           closeLabel={t("ui.close")}
+          onOpenAutoFocus={() => {
+            returnFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
+          }}
+          onCloseAutoFocus={(event) => {
+            if (returnFocusRef.current?.isConnected) {
+              event.preventDefault()
+              returnFocusRef.current.focus()
+            }
+          }}
           className="w-(--sidebar-width) bg-sidebar p-0 text-sidebar-foreground"
           style={
             {

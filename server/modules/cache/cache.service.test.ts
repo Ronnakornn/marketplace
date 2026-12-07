@@ -367,11 +367,34 @@ describe('CacheService', () => {
       const client = createClient()
       const groupedService = new CacheService(createAppContext(), createConfig(), client)
       const invalidation = new CacheInvalidation(groupedService)
+      const detailKeys = [
+        groupedService.keys.productDetail('product-1', 'th'),
+        groupedService.keys.productDetail('product-1', 'en'),
+        groupedService.keys.productDetail('test-shirt', 'th'),
+        groupedService.keys.productDetail('test-shirt', 'en'),
+      ]
+      const inventoryKeys = [
+        ...detailKeys,
+        groupedService.keys.productList({ page: 1 }),
+        groupedService.keys.productSearch({ q: 'shirt' }),
+        groupedService.keys.searchSuggestions({ q: 'shirt' }),
+      ]
+      const categoryKey = groupedService.keys.categoryList('th')
+      const dashboardKey = groupedService.keys.sellerDashboard('shop-1')
+      for (const key of inventoryKeys) await groupedService.set(key, { available: 10 })
+      await groupedService.set(categoryKey, { categories: ['fashion'] })
+      await groupedService.set(dashboardKey, { revenue: '10000' })
       await invalidation.invalidateInventory()
+      for (const key of inventoryKeys) await expect(groupedService.get(key)).resolves.toBeNull()
+      for (const key of detailKeys) await groupedService.set(key, { available: 8 })
       await Promise.all(Array.from({ length: 20 }, () => invalidation.invalidateInventory()))
       expect(client.scan).toHaveBeenCalledTimes(1)
+      for (const key of detailKeys) await expect(groupedService.get(key)).resolves.toEqual({ available: 8 })
       await vi.advanceTimersByTimeAsync(1_000)
       expect(client.scan).toHaveBeenCalledTimes(2)
+      for (const key of detailKeys) await expect(groupedService.get(key)).resolves.toBeNull()
+      await expect(groupedService.get(categoryKey)).resolves.toEqual({ categories: ['fashion'] })
+      await expect(groupedService.get(dashboardKey)).resolves.toEqual({ revenue: '10000' })
     } finally {
       vi.useRealTimers()
     }

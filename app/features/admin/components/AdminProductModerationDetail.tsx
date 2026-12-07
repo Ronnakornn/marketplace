@@ -73,23 +73,23 @@ function DetailPanel(props: {
   children: ReactNode;
 }) {
   return (
-    <Card className="admin-panel rounded-xl border-white/10 bg-white/5">
+    <Card className="admin-panel min-w-0 rounded-xl border-white/10 bg-white/5">
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-white">
           <props.icon className="size-5 text-cyan-200" />
           {props.title}
         </CardTitle>
       </CardHeader>
-      <CardContent>{props.children}</CardContent>
+      <CardContent className="min-w-0">{props.children}</CardContent>
     </Card>
   );
 }
 
 function Metric(props: { label: string; value: string }) {
   return (
-    <div className="rounded-lg border border-white/10 bg-slate-950/40 px-3 py-3">
+    <div className="min-w-0 rounded-lg border border-white/10 bg-slate-950/40 px-3 py-3">
       <p className="text-xs text-slate-500">{props.label}</p>
-      <p className="mt-1 truncate text-sm font-medium text-white">
+      <p className="mt-1 break-words text-sm font-medium text-white">
         {props.value}
       </p>
     </div>
@@ -144,7 +144,7 @@ export function AdminProductModerationDetail({
 
   if (isLoading) {
     return (
-      <div className="space-y-5">
+      <div className="min-w-0 space-y-5">
         <Skeleton className="h-40 rounded-xl bg-white/10" />
         <Skeleton className="h-96 rounded-xl bg-white/10" />
       </div>
@@ -254,7 +254,7 @@ export function AdminProductModerationDetail({
     formatters.currency(cents, currency);
 
   return (
-    <div className="space-y-6">
+    <div className="min-w-0 space-y-6">
       <section className="admin-panel rounded-2xl border border-white/10 bg-white/5 p-5 sm:p-6">
         <div className="flex flex-col gap-5 xl:flex-row xl:items-start xl:justify-between">
           <div className="min-w-0">
@@ -266,9 +266,9 @@ export function AdminProductModerationDetail({
               {t("admin.productModerationDetail.title")}
             </Link>
             <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center">
-              <h1 className="text-2xl font-semibold text-white sm:text-3xl">
+              <h2 className="min-w-0 break-words text-2xl font-semibold text-white sm:text-3xl">
                 {product.title}
-              </h1>
+              </h2>
               <AdminStatusBadge status={product.status} />
             </div>
             <p className="mt-2 max-w-3xl text-sm text-slate-400">
@@ -476,13 +476,13 @@ export function AdminProductModerationDetail({
         </section>
       ) : null}
 
-      <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_380px]">
-        <div className="space-y-5">
+      <div className="grid min-w-0 grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_380px]">
+        <div className="min-w-0 space-y-5">
           <DetailPanel
             title={t("admin.productModerationDetail.mediaPreview")}
             icon={ImageIcon}
           >
-            <div className="grid gap-3 sm:grid-cols-[220px_minmax(0,1fr)]">
+            <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-[220px_minmax(0,1fr)]">
               <div className="flex aspect-square items-center justify-center overflow-hidden rounded-lg border border-white/10 bg-slate-950/70">
                 {primaryImage ? (
                   <img
@@ -674,7 +674,7 @@ export function AdminProductModerationDetail({
           </DetailPanel>
         </div>
 
-        <div className="space-y-5">
+        <div className="min-w-0 space-y-5">
           <DetailPanel
             title={t("admin.productModerationDetail.shopContext")}
             icon={StoreIcon}
@@ -687,7 +687,7 @@ export function AdminProductModerationDetail({
               />
               <Metric
                 label={t("admin.productModerationDetail.shopStatus")}
-                value={product.shop.status}
+                value={t(`admin.statuses.${product.shop.status}`)}
               />
             </div>
           </DetailPanel>

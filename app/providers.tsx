@@ -5,6 +5,7 @@ import { useState, type ReactNode } from "react";
 import { Toaster } from "#/components/ui/sonner";
 import { useSession } from "#/lib/auth-client";
 import { createAppQueryClient } from "#/lib/query-client";
+import { QuerySessionUserContext } from "#/lib/query-session";
 
 interface ProvidersProps {
   children: ReactNode;
@@ -18,18 +19,18 @@ export function Providers({ children }: ProvidersProps) {
 
   return (
     <>
-      <SessionQueryProvider key={sessionKey}>{children}</SessionQueryProvider>
+      <SessionQueryProvider key={sessionKey} userId={session?.user.id ?? null}>{children}</SessionQueryProvider>
       <Toaster richColors closeButton />
     </>
   );
 }
 
-function SessionQueryProvider({ children }: ProvidersProps) {
+function SessionQueryProvider({ children, userId }: ProvidersProps & { userId: string | null }) {
   const [queryClient] = useState(() => createAppQueryClient());
 
   return (
     <QueryClientProvider client={queryClient}>
-      {children}
+      <QuerySessionUserContext.Provider value={userId}>{children}</QuerySessionUserContext.Provider>
     </QueryClientProvider>
   );
 }

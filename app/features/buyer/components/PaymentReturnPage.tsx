@@ -9,6 +9,7 @@ import { BuyerTopBar } from "#/components/BuyerShell";
 import { Alert, AlertDescription, AlertTitle } from "#/components/ui/alert";
 import { Button } from "#/components/ui/button";
 import { fetchOrder, formatMoney } from "#/features/buyer/api";
+import { formatOrderStatus } from "#/features/order/order-status";
 import { useTranslations } from "#/i18n/client";
 import { useLocalePath } from "#/i18n/navigation";
 
@@ -36,8 +37,9 @@ export function PaymentReturnPage({ orderId }: { orderId?: string }) {
 
   return (
     <>
-      <BuyerTopBar title={t("buyer.paymentStatus")} />
+      <BuyerTopBar />
       <div className="mx-auto max-w-3xl space-y-4 px-3 pb-28 pt-4">
+        <h1 className="text-2xl font-bold text-slate-950">{t("buyer.paymentStatus")}</h1>
         {!orderId ? (
           <BuyerErrorState message={t("buyer.missingOrderId")} />
         ) : null}
@@ -53,9 +55,9 @@ export function PaymentReturnPage({ orderId }: { orderId?: string }) {
         {orderQuery.data ? (
           <section className="rounded-3xl border border-slate-200 bg-white p-4 shadow-sm">
             <p className="text-sm text-slate-500">{t("buyer.orderNumber")}</p>
-            <h1 className="mt-1 text-2xl font-bold text-slate-950">{orderQuery.data.orderNo}</h1>
+            <h2 className="mt-1 break-words text-xl font-bold text-slate-950">{orderQuery.data.orderNo}</h2>
             <div className="mt-4 grid grid-cols-2 gap-3">
-              <Info label={t("order.payment")} value={orderQuery.data.paymentStatus} />
+              <Info label={t("order.payment")} value={formatOrderStatus(orderQuery.data.paymentStatus, t)} />
               <Info label={t("common.total")} value={formatMoney(orderQuery.data.totalCents, orderQuery.data.currency)} />
             </div>
           </section>
@@ -110,9 +112,9 @@ function paymentCopy(status: string, t: ReturnType<typeof useTranslations>) {
 
 function Info({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-2xl bg-slate-50 p-3">
+    <div className="min-w-0 rounded-2xl bg-slate-50 p-3">
       <p className="text-xs text-slate-500">{label}</p>
-      <p className="mt-1 font-semibold text-slate-950">{value}</p>
+      <p className="mt-1 font-semibold text-slate-950 [overflow-wrap:anywhere]">{value}</p>
     </div>
   );
 }

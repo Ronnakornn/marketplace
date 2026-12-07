@@ -26,6 +26,8 @@ const items = [
 beforeEach(() => {
   sessionData = { user: { id: "user-1" } };
   fetchNotifications.mockReset();
+  requestApi.mockReset();
+  requestApi.mockResolvedValue({});
   fetchNotifications.mockImplementation(async (_scope, options) => ({ items: options.category === "chat" ? [items[0]] : items, nextCursor: null }));
 });
 afterEach(cleanup);
@@ -62,9 +64,23 @@ describe("chat notifications", () => {
     expect(await screen.findByText("chat.newMessage")).toBeTruthy();
     expect(screen.getByRole("link", { name: /chat.newMessage/ }).getAttribute("href")).toBe("/th/chat/room");
     fireEvent.click(screen.getByRole("button", { name: "notification.chat" }));
+    expect(screen.getByRole("button", { name: "notification.chat" }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("button", { name: "notification.all" }).getAttribute("aria-pressed")).toBe("false");
     expect(await screen.findByText("chat.newMessage")).toBeTruthy();
     expect(screen.queryByText("Order updated")).toBeNull();
     expect(screen.queryByText("chat_message")).toBeNull();
+  });
+  it("labels general events by category while keeping specific event badges", async () => {
+    fetchNotifications.mockResolvedValue({ items: [
+      { ...items[1], id: "expired", type: "payment_expired", title: "Payment expired" },
+      { ...items[1], id: "paid", type: "order_paid", title: "Order paid" },
+    ], nextCursor: null });
+    renderNotifications();
+    await screen.findByText("Payment expired");
+    expect(screen.getAllByText("notification.payments")).toHaveLength(2);
+    expect(screen.getByText("notification.event.orderPaid.badge")).toBeTruthy();
+    expect(screen.queryByText("payment_expired")).toBeNull();
+    expect(screen.queryByText("order_paid")).toBeNull();
   });
   it("routes seller notifications to the correct shop conversation", async () => {
     renderNotifications("seller");
@@ -87,6 +103,15 @@ describe("chat notifications", () => {
     fireEvent.click(screen.getByRole("button", { name: "notification.readAll" }));
     await vi.waitFor(() => expect(requestApi).toHaveBeenCalledWith("/api/notifications/read-all?scope=seller", { method: "PATCH" }));
     await vi.waitFor(() => expect(fetchNotifications.mock.calls.length).toBeGreaterThan(1));
+  });
+
+  it("announces read-all failures and keeps the action available to retry", async () => {
+    requestApi.mockRejectedValueOnce(new Error("Network failed"));
+    renderNotifications();
+    await screen.findByText("chat.newMessage");
+    fireEvent.click(screen.getByRole("button", { name: "notification.readAll" }));
+    expect(await screen.findByRole("alert")).toHaveProperty("textContent", "notification.readAllError");
+    expect(screen.getByRole("button", { name: "notification.readAll" }).hasAttribute("disabled")).toBe(false);
   });
 
 });

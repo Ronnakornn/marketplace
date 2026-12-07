@@ -94,8 +94,9 @@ export function WishlistPage() {
 
   return (
     <>
-      <BuyerTopBar title={t("buyer.wishlist")} />
+      <BuyerTopBar />
       <div className="mx-auto max-w-6xl space-y-4 px-3 pb-28 pt-4">
+        <h1 className="text-2xl font-bold text-slate-950">{t("buyer.wishlist")}</h1>
         {favoritesQuery.isLoading ? <BuyerLoadingGrid /> : null}
         {favoritesQuery.isError ? <BuyerErrorState message={favoritesQuery.error.message} onRetry={() => void favoritesQuery.refetch()} /> : null}
         {favoritesQuery.isSuccess && favorites.length === 0 ? (
@@ -143,7 +144,7 @@ export function WishlistPage() {
                       <Link href={localePath(`/products/${favorite.productId}`)} className="line-clamp-2 min-h-10 font-semibold leading-5 text-slate-950 hover:text-orange-600">
                         {favorite.title}
                       </Link>
-                      <p className="mt-2 text-lg font-bold text-orange-600">{formatMoney(favorite.price, favorite.currency)}</p>
+                      <p className="mt-2 break-all text-lg font-bold text-orange-600">{formatMoney(favorite.price, favorite.currency)}</p>
                       <div className="mt-2 flex flex-wrap gap-2">
                         <span className="inline-flex items-center gap-1 rounded-full bg-orange-50 px-2.5 py-1 text-xs font-medium text-orange-700">
                           <HeartIcon className="size-3.5 fill-orange-500 text-orange-500" />
@@ -192,7 +193,7 @@ export function WishlistPage() {
           </div>
         ) : null}
         {removeMutation.isError && favorites.length > 0 ? (
-          <div className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+          <div role="alert" className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
             {removeMutation.error instanceof Error ? removeMutation.error.message : t("buyer.wishlistRemoveFallback")}
           </div>
         ) : null}

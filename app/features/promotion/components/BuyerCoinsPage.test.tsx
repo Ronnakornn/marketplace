@@ -22,6 +22,7 @@ describe('BuyerCoinsPage', () => {
 
     render(<I18nProvider locale="en" messages={enMessages} fallbackMessages={enMessages}><BuyerCoinsPage /></I18nProvider>)
 
+    expect(screen.getByRole('heading', { level: 1, name: enMessages.coins.title })).toBeTruthy()
     expect(screen.getByText(/Outstanding coin debt: 3/)).toBeTruthy()
     expect(screen.getByText('Future cashback will repay this balance before becoming available.')).toBeTruthy()
   })

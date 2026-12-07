@@ -11,12 +11,14 @@ afterEach(cleanup);
 describe("mobile sidebar", () => {
   it("offers a translated close action and restores the trigger after dismissal", async () => {
     render(<I18nProvider locale="th" messages={thMessages}><SidebarProvider><SidebarTrigger aria-label="Open menu" /><Sidebar><a href="/th/seller">Shop</a></Sidebar></SidebarProvider></I18nProvider>);
-    fireEvent.click(screen.getByRole("button", { name: "Open menu" }));
+    const trigger = screen.getByRole("button", { name: "Open menu" });
+    trigger.focus();
+    fireEvent.click(trigger);
     expect(screen.getByRole("dialog", { name: thMessages.ui.sidebar })).toBeTruthy();
     const close = screen.getByRole("button", { name: thMessages.ui.close });
     expect(close.getAttribute("hidden")).toBeNull();
     fireEvent.click(close);
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    expect(screen.getByRole("button", { name: "Open menu" })).toBeTruthy();
+    await waitFor(() => expect(document.activeElement).toBe(trigger));
   });
 });

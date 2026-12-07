@@ -47,12 +47,13 @@ import {
 } from "#/components/ui/select";
 
 import { Textarea } from "#/components/ui/textarea";
-import { useTranslations } from "#/i18n/client";
+import { useFormatters, useLocale, useTranslations } from "#/i18n/client";
 import { useLocalePath } from "#/i18n/navigation";
 import { AdminDataShell } from "./AdminDataShell";
 import { AdminStatusAction } from "./AdminStatusAction";
 import { PrepareCancellationRefund, RefundSettlementActions } from "./AdminSettlementRefundActions";
 import { AdminStatusBadge } from "./AdminStatusBadge";
+import { AdminConfirmDeliveryAction } from "./AdminConfirmDeliveryAction";
 
 import {
   PAGE_SIZE,
@@ -65,7 +66,6 @@ import {
   useAdminAffiliatesList,
   useAdminCatalogModerationList,
   useAdminOrdersList,
-  useConfirmShipmentDelivery,
   useAdminRefundsList,
   useAdminShopsList,
   useAdminUsersList,
@@ -107,19 +107,15 @@ const REFUND_STATUSES = ["PENDING", "PROCESSING", "SUCCESS", "FAILED"] as const;
 const AFFILIATE_STATUSES = ["ACTIVE", "DISABLED"] as const;
 const emptyShopForm = { name: "", slug: "", ownerEmail: "", status: "PENDING" };
 
-function formatDate(value: string | Date) {
-  return new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "short" }).format(
-    new Date(value),
-  );
-}
-
-function formatOptionalDate(value: string | Date | null | undefined) {
-  if (!value) return "Not submitted";
-  return formatDate(value);
-}
-
-function formatMoney(cents: MinorUnitValue, currency = "USD") {
-  return formatMinorCurrency(cents, "en-US", currency);
+function useAdminFormats() {
+  const locale = useLocale();
+  const { date: formatDate } = useFormatters();
+  const t = useTranslations();
+  return {
+    formatDate,
+    formatOptionalDate: (value: string | Date | null | undefined) => value ? formatDate(value) : t("admin.sellerApplications.notSet"),
+    formatMoney: (cents: MinorUnitValue, currency = "USD") => formatMinorCurrency(cents, locale, currency),
+  };
 }
 
 function textMatch(values: Array<unknown>, query: string) {
@@ -290,6 +286,7 @@ function ModerationActionError(props: { error: unknown; fallback: string }) {
 }
 
 export function AdminUsersTable() {
+  const { formatDate } = useAdminFormats();
   const t = useTranslations();
   const localePath = useLocalePath();
   const [page, setPage] = useState(1);
@@ -477,6 +474,7 @@ export function AdminUsersTable() {
 }
 
 export function AdminShopsTable() {
+  const { formatDate } = useAdminFormats();
   const t = useTranslations();
   const localePath = useLocalePath();
   const [page, setPage] = useState(1);
@@ -820,6 +818,7 @@ export function AdminShopsTable() {
 }
 
 export function AdminProductsModerationTable() {
+  const { formatOptionalDate } = useAdminFormats();
   const t = useTranslations();
   const localePath = useLocalePath();
   const [page, setPage] = useState(1);
@@ -1174,6 +1173,7 @@ export function AdminProductsModerationTable() {
 }
 
 export function AdminOrdersMonitoringTable() {
+  const { formatDate, formatMoney } = useAdminFormats();
   const t = useTranslations();
   const searchParams = useSearchParams();
   const [page, setPage] = useState(1);
@@ -1191,7 +1191,6 @@ export function AdminOrdersMonitoringTable() {
     shipmentState,
   });
   const shopsQuery = useAdminShopsList({ page: 1, limit: 50 });
-  const confirmDelivery = useConfirmShipmentDelivery();
   const rows = useMemo(
     () =>
       (query.data?.items ?? []).filter((order: AdminOrder) =>
@@ -1313,24 +1312,7 @@ export function AdminOrdersMonitoringTable() {
               {order.shipments
                 .filter((shipment) => shipment.status === "SHIPPED")
                 .map((shipment) => (
-                  <Button
-                    key={shipment.id}
-                    size="sm"
-                    variant="outline"
-                    disabled={confirmDelivery.isPending}
-                    onClick={() => {
-                      const evidenceReference = window
-                        .prompt(
-                          t("admin.shipments.evidenceReferencePrompt"),
-                          shipment.trackingNumber ?? "",
-                        )
-                        ?.trim();
-                      if (evidenceReference)
-                        confirmDelivery.mutate({ shipmentId: shipment.id, evidenceReference });
-                    }}
-                  >
-                    {t("admin.shipments.confirmDelivered")}
-                  </Button>
+                  <AdminConfirmDeliveryAction key={shipment.id} order={order} shipment={shipment} />
                 ))}
             </div>
           </div>
@@ -1470,6 +1452,7 @@ export function AdminOrdersMonitoringTable() {
 }
 
 export function AdminRefundsTable() {
+  const { formatDate, formatMoney } = useAdminFormats();
   const t = useTranslations();
   const [page, setPage] = useState(1);
   const [status, setStatus] = useState("");
@@ -1628,6 +1611,7 @@ export function AdminRefundsTable() {
 }
 
 export function AdminAffiliatesTable() {
+  const { formatDate } = useAdminFormats();
   const t = useTranslations();
   const [status, setStatus] = useState("");
   const [search, setSearch] = useState("");

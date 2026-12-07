@@ -51,6 +51,7 @@ describe("CreatorDashboardPage availability", () => {
     renderPage();
 
     await screen.findByText("Affiliate program unavailable");
+    expect(screen.getByRole("heading", { level: 1, name: "Affiliates" })).toBeTruthy();
     expect(screen.getByText("Affiliate links and commissions are currently unavailable.")).toBeTruthy();
     expect(screen.queryByText("Affiliate feature is disabled")).toBeNull();
     expect(screen.queryByRole("button", { name: "Create affiliate link" })).toBeNull();
@@ -78,6 +79,9 @@ describe("CreatorDashboardPage availability", () => {
   it("loads target choices and creation after the server confirms Affiliate access", async () => {
     renderPage();
     await screen.findByRole("button", { name: "Create affiliate link" });
+    expect(screen.getByRole("combobox", { name: "affiliate.targetType" })).toBeTruthy();
+    expect(screen.getByRole("textbox", { name: "affiliate.searchTarget" })).toBeTruthy();
+    expect(screen.getByRole("textbox", { name: "affiliate.customCode" })).toBeTruthy();
     await waitFor(() => expect(fetchAffiliateProductTargets).toHaveBeenCalledTimes(1));
     expect(screen.queryByText("Affiliate program unavailable")).toBeNull();
   });

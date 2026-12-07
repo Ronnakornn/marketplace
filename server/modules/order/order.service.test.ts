@@ -214,6 +214,21 @@ describe('OrderService', () => {
     expect(repo.findBuyerOrderById).toHaveBeenCalledWith('order-other', 'buyer-1')
   })
 
+  it('preserves the original order date in buyer and seller detail responses', async () => {
+    const order = createOrder()
+    order.createdAt = new Date('2026-09-04T08:30:00.000Z')
+    order.updatedAt = new Date('2026-10-24T10:00:00.000Z')
+    vi.mocked(repo.findBuyerOrderById).mockResolvedValue(order)
+    vi.mocked(repo.findSellerOrderById).mockResolvedValue(order)
+    vi.mocked(repo.findSellerShops).mockResolvedValue([{ id: 'shop-1', name: 'Shop One', slug: 'shop-one' }])
+
+    const buyerDetail = await service.getBuyerOrder({ id: 'buyer-1', role: 'USER' }, order.id)
+    const sellerDetail = await service.getSellerOrder({ id: 'seller-1', role: 'USER' }, order.id)
+
+    expect(buyerDetail.createdAt).toEqual(new Date('2026-09-04T08:30:00.000Z'))
+    expect(sellerDetail.createdAt).toEqual(new Date('2026-09-04T08:30:00.000Z'))
+  })
+
   it('lets buyers view own order detail and tracking with shipments split by shop and item snapshots', async () => {
     vi.mocked(repo.findBuyerOrderById).mockResolvedValue(createOrder())
 

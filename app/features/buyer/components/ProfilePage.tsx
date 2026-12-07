@@ -59,8 +59,8 @@ export function ProfilePage() {
                   <p className="mt-1 flex items-center gap-1 text-sm font-medium text-slate-700"><MailIcon aria-hidden="true" className="size-4 shrink-0 text-slate-500" /><span className="min-w-0 break-all">{profileQuery.data.email}</span></p>
                   <p className="mt-1 flex items-center gap-1 text-sm font-medium text-slate-700"><PhoneIcon className="size-4 text-slate-500" />{profileQuery.data.phone ?? t("buyer.noPhoneAdded")}</p>
                   <div className="mt-2 flex flex-wrap gap-2">
-                    <Badge className="rounded-md bg-orange-600">{profileQuery.data.role}</Badge>
-                    <Badge variant="outline" className="rounded-md border-slate-300 text-slate-800">{profileQuery.data.status}</Badge>
+                    <Badge className="rounded-md bg-orange-600">{t(`buyer.profileRoles.${profileQuery.data.role}`)}</Badge>
+                    <Badge variant="outline" className="rounded-md border-slate-300 text-slate-800">{t(`admin.statuses.${profileQuery.data.status}`)}</Badge>
                     <Badge variant="outline" className="rounded-md border-slate-300 text-slate-800">{profileQuery.data.emailVerified ? t("buyer.emailVerified") : t("buyer.emailUnverified")}</Badge>
                   </div>
                 </div>
@@ -305,7 +305,11 @@ function SellerAccountStatusCard({
 }) {
   const localePath = useLocalePath();
   const t = useTranslations();
-  const status = shop?.status === "ACTIVE" ? "ACTIVE_SHOP" : application?.status ?? "NOT_STARTED";
+  const statusLabel = shop?.status === "ACTIVE"
+    ? t("admin.statuses.ACTIVE")
+    : application
+      ? t(`buyer.sellerApplicationStatuses.${application.status}`)
+      : t("buyer.sellerNotStarted");
   const title = shop?.status === "ACTIVE"
     ? t("buyer.sellerAccountActive")
     : application
@@ -335,7 +339,7 @@ function SellerAccountStatusCard({
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="font-bold text-slate-950">{title}</h2>
-            <Badge className="rounded-md bg-emerald-700">{status.replaceAll("_", " ")}</Badge>
+            <Badge className="rounded-md bg-emerald-700">{statusLabel}</Badge>
           </div>
           {isLoading ? <p className="mt-2 text-sm text-slate-700">{t("buyer.loadingSellerStatus")}</p> : null}
           {error ? (

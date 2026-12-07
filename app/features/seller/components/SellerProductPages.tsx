@@ -12,6 +12,7 @@ import { useLocale, useTranslations } from "#/i18n/client";
 import { useLocalePath } from "#/i18n/navigation";
 import { decimalInputToMinorUnits, minorUnitsToDecimalInput } from "#/lib/input-decimal";
 import { resolveUploadedImageUrl } from "#/lib/assets";
+import { useQuerySessionUserId } from "#/lib/query-session";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -1152,6 +1153,7 @@ function SellerProductQuestionAnswerForm({ productId, question }: { productId: s
 }
 
 export function SellerProductCreatePage() {
+  const sessionUserId = useQuerySessionUserId();
   const t = useTranslations();
   const localePath = useLocalePath();
   const router = useRouter();
@@ -1160,26 +1162,35 @@ export function SellerProductCreatePage() {
   const createProduct = useCreateSellerProduct();
   const [error, setError] = useState("");
   const startedRef = useRef(false);
+  const mountedRef = useRef(false);
 
   useEffect(() => {
-    if (startedRef.current) return;
-    startedRef.current = true;
-    createProduct.mutate(
-      {
+    mountedRef.current = true;
+    return () => { mountedRef.current = false; };
+  }, []);
+
+  async function prepareDraft() {
+    setError("");
+    try {
+      const product = await createProduct.mutateAsync({
         title: t("seller.editor.untitledDraft"),
+        slug: `draft-${crypto.randomUUID()}`,
         ...(shopId ? { shopId } : {}),
-      },
-      {
-        onSuccess: (product) => {
-          toast.success(t("seller.editor.success.draftCreated"));
-          router.push(localePath(sellerShopPath(`/seller/products/${product.id}`, shopId)));
-        },
-        onError: (mutationError: unknown) => {
-          setError(mutationError instanceof Error ? mutationError.message : t("seller.editor.error.draftCreate"));
-        },
-      },
-    );
-  }, [createProduct, localePath, router, shopId, t]);
+      });
+      if (!mountedRef.current) return;
+      toast.success(t("seller.editor.success.draftCreated"));
+      router.push(localePath(sellerShopPath(`/seller/products/${product.id}`, shopId)));
+    } catch (mutationError) {
+      if (!mountedRef.current) return;
+      setError(mutationError instanceof Error ? mutationError.message : t("seller.editor.error.draftCreate"));
+    }
+  }
+
+  useEffect(() => {
+    if (!sessionUserId || startedRef.current) return;
+    startedRef.current = true;
+    void prepareDraft();
+  }, [createProduct.mutateAsync, localePath, router, sessionUserId, shopId, t]);
 
   return (
     <>
@@ -1193,16 +1204,7 @@ export function SellerProductCreatePage() {
           {error ? (
             <div className="flex flex-col gap-3 rounded-md border border-red-200 bg-red-50 p-4 sm:flex-row sm:items-center sm:justify-between">
               <p role="alert" className="text-sm text-red-700">{error}</p>
-              <Button type="button" variant="outline" onClick={() => {
-                setError("");
-                createProduct.mutate(
-                  { title: t("seller.editor.untitledDraft"), ...(shopId ? { shopId } : {}) },
-                  {
-                    onSuccess: (product) => router.push(localePath(sellerShopPath(`/seller/products/${product.id}`, shopId))),
-                    onError: (mutationError: unknown) => setError(mutationError instanceof Error ? mutationError.message : t("seller.editor.error.draftCreate")),
-                  },
-                );
-              }} disabled={createProduct.isPending}>
+              <Button type="button" variant="outline" onClick={() => void prepareDraft()} disabled={createProduct.isPending}>
                 {t("seller.editor.retry")}
               </Button>
             </div>
@@ -1916,7 +1918,7 @@ function SellerProductFormPage({ mode, productId }: { mode: "create" | "edit"; p
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
               <Field label={t("seller.products.labels.brand")} htmlFor="product-brand">
-                <Select name="brandId" value={form.brandId || "NONE"} onValueChange={(value) => setForm((current) => ({ ...current, brandId: value === "NONE" ? "" : value }))}>
+                <Select name="brandId" value={form.brandId || "NONE"} onValueChange={(value) => { if (value) setForm((current) => ({ ...current, brandId: value === "NONE" ? "" : value })); }}>
                   <SelectTrigger id="product-brand" aria-label={t("seller.products.labels.brand" as never)}><SelectValue placeholder={t("seller.products.editorActions.selectBrand" as never)} /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="NONE">{t("seller.products.editorActions.noBrand" as never)}</SelectItem>
@@ -1936,7 +1938,7 @@ function SellerProductFormPage({ mode, productId }: { mode: "create" | "edit"; p
           <ProductSection id="category-specs">
             <div className="grid gap-4 sm:grid-cols-2">
               <Field label={t("seller.products.labels.category")} htmlFor="product-category">
-                <Select name="categoryId" value={form.categoryId || "NONE"} onValueChange={(value) => setForm((current) => ({ ...current, categoryId: value === "NONE" ? "" : value }))}>
+                <Select name="categoryId" value={form.categoryId || "NONE"} onValueChange={(value) => { if (value) setForm((current) => ({ ...current, categoryId: value === "NONE" ? "" : value })); }}>
                   <SelectTrigger id="product-category" aria-label={t("seller.products.labels.category" as never)}><SelectValue placeholder={t("seller.products.editorActions.selectCategory" as never)} /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="NONE">{t("seller.products.editorActions.noCategory" as never)}</SelectItem>
@@ -2100,7 +2102,7 @@ function SellerProductFormPage({ mode, productId }: { mode: "create" | "edit"; p
                   </div>
                   <div className="space-y-2">
                     {option.values.map((value, valueIndex) => (
-                      <div key={value.id} className="grid gap-2 sm:grid-cols-[1fr_1fr_100px_auto_auto]">
+                      <div key={value.id} className="grid gap-2 sm:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_100px_auto_auto]">
                         <Input name={`options.${optionIndex}.values.${valueIndex}.value`} aria-label={t("seller.editor.variant.optionValueLabel").replace("{option}", String(optionIndex + 1)).replace("{value}", String(valueIndex + 1))} value={value.value} onChange={(event) => updateOptionValueDraft(optionIndex, valueIndex, { value: event.target.value })} placeholder={t("seller.editor.placeholder.optionValue")} />
                         <Input name={`options.${optionIndex}.values.${valueIndex}.valueTh`} aria-label={t("seller.editor.variant.optionValueThaiLabel").replace("{option}", String(optionIndex + 1)).replace("{value}", String(valueIndex + 1))} value={value.valueTh} onChange={(event) => updateOptionValueDraft(optionIndex, valueIndex, { valueTh: event.target.value })} />
                         <Input name={`options.${optionIndex}.values.${valueIndex}.colorHex`} aria-label={t("seller.editor.variant.optionValueColorLabel").replace("{option}", String(optionIndex + 1)).replace("{value}", String(valueIndex + 1))} value={value.colorHex} onChange={(event) => updateOptionValueDraft(optionIndex, valueIndex, { colorHex: event.target.value })} placeholder="#000000" />
@@ -2120,7 +2122,7 @@ function SellerProductFormPage({ mode, productId }: { mode: "create" | "edit"; p
           <ProductSection title={t("seller.products.variantRowsTitle" as never)} description={t("seller.products.variantRowsDescription" as never)}>
             {!workingProductId ? <p className="rounded-md bg-amber-50 p-3 text-sm text-amber-800">{t("seller.editor.error.draftBeforeVariants")}</p> : null}
             {variantError ? <p role="alert" className="text-sm text-red-600">{variantError}</p> : null}
-            <div className="grid gap-2 rounded-lg border border-slate-200 p-3 sm:grid-cols-[1fr_1fr_1fr_auto_auto_auto]">
+            <div className="grid gap-2 rounded-lg border border-slate-200 p-3 sm:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_auto_auto_auto]">
               <Field label={t("seller.products.labels.bulkPrice")} htmlFor="bulk-price"><Input id="bulk-price" name="bulkPrice" type="number" min="0" step="0.01" value={bulk.price} onChange={(event) => setBulk((current) => ({ ...current, price: event.target.value }))} className="tabular-nums" /></Field>
               <Field label={t("seller.products.labels.bulkStock")} htmlFor="bulk-stock"><Input id="bulk-stock" name="bulkStock" type="number" min="0" value={bulk.stock} onChange={(event) => setBulk((current) => ({ ...current, stock: event.target.value }))} className="tabular-nums" /></Field>
               <Field label={t("seller.products.labels.bulkStatus")} htmlFor="bulk-status">

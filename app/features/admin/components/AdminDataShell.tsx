@@ -97,14 +97,14 @@ export function AdminDataShell(props: {
                 placeholder={props.searchPlaceholder}
                 aria-label={props.searchPlaceholder}
                 aria-describedby={props.searchHint ? searchHintId : undefined}
-                className="h-9 bg-background pl-9 pr-9"
+                className="h-11 bg-background pl-9 pr-12 sm:h-9 sm:pr-9"
               />
               {props.search ? (
                 <Button
                   type="button"
                   variant="ghost"
                   size="icon-sm"
-                  className="absolute right-0.5 top-1/2 size-8 -translate-y-1/2"
+                  className="absolute right-0.5 top-1/2 size-11 sm:size-8 -translate-y-1/2"
                   onClick={() => {
                     props.onSearchChange("");
                     searchInputRef.current?.focus();
@@ -137,7 +137,7 @@ export function AdminDataShell(props: {
                   type="button"
                   variant="secondary"
                   size="sm"
-                  className="h-auto max-w-full gap-1.5 rounded-md px-2.5 py-1 text-xs"
+                  className="min-h-11 h-auto max-w-full gap-1.5 sm:min-h-8 rounded-md px-2.5 py-1 text-xs"
                   onClick={() => {
                     filter.onRemove();
                     searchInputRef.current?.focus();
@@ -160,7 +160,7 @@ export function AdminDataShell(props: {
                   type="button"
                   variant="ghost"
                   size="sm"
-                  className="h-7 px-2 text-xs"
+                  className="h-11 px-3 text-xs sm:h-7 sm:px-2"
                   onClick={() => {
                     props.onResetFilters?.();
                     searchInputRef.current?.focus();

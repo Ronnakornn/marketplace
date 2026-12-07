@@ -4,6 +4,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { I18nProvider } from "#/i18n/client";
 import enMessages from "../../../../messages/en.json";
+import thMessages from "../../../../messages/th.json";
 import { AdminUsersTable } from "./AdminOperationsTables";
 
 const transport = vi.hoisted(() => ({ usersGet: vi.fn() }));
@@ -19,6 +20,17 @@ afterEach(() => {
 });
 
 describe("AdminUsersTable server pagination", () => {
+  it("formats user dates in the active Thai locale and marketplace time zone", async () => {
+    transport.usersGet.mockResolvedValue({ data: {
+      items: [{ id: "thai-user", name: "Thai Buyer", email: "thai@example.test", role: "USER", status: "ACTIVE", createdAt: "2026-10-13T00:00:00.000Z", updatedAt: "2026-10-13T00:00:00.000Z" }],
+      pagination: { page: 1, limit: 10, total: 1, totalPages: 1 },
+    }, error: null });
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } });
+    render(<QueryClientProvider client={client}><I18nProvider locale="th" messages={thMessages} fallbackMessages={enMessages}><AdminUsersTable /></I18nProvider></QueryClientProvider>);
+    expect(await screen.findByText("13 ต.ค. 2569 07:00")).toBeTruthy();
+    client.clear();
+  });
+
   it("loads the second API page and displays its ten rows without slicing them again", async () => {
     const users = Array.from({ length: 20 }, (_, index) => ({
       id: `user-${index + 1}`,

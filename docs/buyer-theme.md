@@ -72,6 +72,7 @@ The bottom navigation stays hidden on cart, checkout, payment return, review and
 
 - Keep the bundled Noto Sans Thai font for both languages.
 - Category labels wrap and narrow screens show three or four columns, rather than truncating ten-column labels.
+- Desktop catalog filters clear the full buyer header and scroll within the remaining viewport height.
 - Product prices occupy their own row and may wrap. Do not truncate or convert exact monetary strings.
 - Shared default controls are 44px high. Compact variants remain available for dense desktop tables.
 - Keyboard focus is visible across shared controls. Reduced-motion preferences apply across every workspace.

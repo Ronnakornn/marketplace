@@ -314,6 +314,12 @@ export async function createReturnRequest(input: ReturnRequestInput): Promise<un
   });
 }
 
+export type BuyerReturnsPage = NonNullable<Treaty.Data<ReturnType<typeof api.api.returns.get>>>;
+
+export async function fetchBuyerReturns(orderNumber: string, page = 1): Promise<BuyerReturnsPage> {
+  return requestApi<BuyerReturnsPage>(`/api/returns${toQuery({ q: orderNumber, page, limit: 10 })}`);
+}
+
 export async function fetchOrder(orderId: string): Promise<BuyerOrder> {
   return normalizeOrder(await apiFetch(`/api/orders/${orderId}`));
 }
@@ -490,6 +496,10 @@ function normalizeAddress(input: unknown): BuyerAddress {
 
 function normalizeOrder(input: unknown): BuyerOrder {
   const record = toRecord(input);
+  const shopNames = new Map(readArray(record.shops).map((shopInput) => {
+    const shop = toRecord(shopInput);
+    return [readString(shop.shopId), readString(shop.shopName, "Shop")];
+  }));
   const items = readArray(record.items).map((itemInput) => {
     const item = toRecord(itemInput);
     return {
@@ -499,7 +509,7 @@ function normalizeOrder(input: unknown): BuyerOrder {
       variantTitle: readString(item.variantTitle, "Default"),
       quantity: readNumber(item.quantity, 1),
       lineTotal: minorUnitsText(item.lineTotal),
-      shopName: readString(item.shopName, "Shop"),
+      shopName: readString(item.shopName, shopNames.get(readString(item.shopId)) ?? "Shop"),
       fulfillmentStatus: readString(item.fulfillmentStatus, "pending"),
       remainingReturnQuantity: typeof item.remainingReturnQuantity === "number" && Number.isInteger(item.remainingReturnQuantity)
         && item.remainingReturnQuantity >= 0 && item.remainingReturnQuantity <= 2147483647 ? item.remainingReturnQuantity : 0,
@@ -511,7 +521,7 @@ function normalizeOrder(input: unknown): BuyerOrder {
     return {
       id: readString(shipment.id, readString(shipment.shipmentId)),
       shopId: readString(shipment.shopId),
-      shopName: readString(shipment.shopName, "Shop"),
+      shopName: readString(shipment.shopName, shopNames.get(readString(shipment.shopId)) ?? "Shop"),
       status: readString(shipment.status, "pending"),
       carrier: optionalString(shipment.carrier),
       trackingNumber: optionalString(shipment.trackingNumber ?? shipment.trackingNo),

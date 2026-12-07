@@ -52,7 +52,12 @@ export function ReturnRequestPage({ orderId }: { orderId: string }) {
         uploadIds: uploads.map((upload) => upload.id),
       });
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["buyer-order", orderId] }),
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["buyer-order", orderId] }),
+        queryClient.invalidateQueries({ queryKey: ["buyer-returns", orderId] }),
+      ]);
+    },
   });
   function returnErrorMessage() {
     const error = returnMutation.error;
@@ -64,20 +69,33 @@ export function ReturnRequestPage({ orderId }: { orderId: string }) {
     }
   }
 
+  if (returnMutation.isSuccess) {
+    return <>
+      <BuyerTopBar />
+      <div className="mx-auto max-w-3xl px-3 py-8">
+        <section className="space-y-4 rounded-3xl border border-emerald-200 bg-white p-6 shadow-sm" aria-labelledby="return-success-title">
+          <RotateCcwIcon className="size-10 rounded-full bg-emerald-50 p-2 text-emerald-700" aria-hidden="true" />
+          <h1 id="return-success-title" className="text-2xl font-bold text-slate-950">{t("buyer.returnSubmitted")}</h1>
+          <p role="status" className="text-slate-600">{t("buyer.returnAwaitingSeller")}</p>
+          <Button asChild className="bg-orange-600 hover:bg-orange-700"><Link href={localePath(`/orders/${orderId}`)}>{t("buyer.viewReturnProgress")}</Link></Button>
+        </section>
+      </div>
+    </>;
+  }
+
   return (
     <>
-      <BuyerTopBar title={t("order.returnRefund")} />
+      <BuyerTopBar />
       <div className="mx-auto max-w-3xl space-y-4 px-3 pb-28 pt-4">
+        <h1 className="flex items-center gap-2 text-2xl font-bold text-slate-950"><RotateCcwIcon className="size-5 shrink-0 text-orange-600" />{t("buyer.requestReturnRefund")}</h1>
         {orderQuery.isLoading ? <BuyerLoadingList /> : null}
         {orderQuery.isError ? <BuyerErrorState message={orderQuery.error.message} onRetry={() => void orderQuery.refetch()} /> : null}
-        {returnMutation.isSuccess ? <p role="status" className="text-sm text-emerald-700">{t("buyer.returnSubmitted")}</p> : null}
         {orderQuery.data && eligibleItems.length === 0 ? (
           <BuyerEmptyState title={t("buyer.noItemsEligibleForReturn")} description={t("buyer.returnEligibilityDescription")} />
         ) : null}
         {eligibleItems.length > 0 ? (
           <section className="rounded-3xl border border-slate-200 bg-white p-4 shadow-sm">
-            <h1 className="flex items-center gap-2 text-xl font-bold text-slate-950"><RotateCcwIcon className="size-5 text-orange-600" />{t("buyer.requestReturnRefund")}</h1>
-            <div className="mt-4 space-y-2">
+            <div className="space-y-2">
               {eligibleItems.map((item) => (
                 <label key={item.id} className="flex cursor-pointer items-start gap-3 rounded-2xl border border-slate-200 p-3 has-[:checked]:border-orange-200 has-[:checked]:bg-orange-50">
                   <input type="radio" name="returnItem" value={item.id} checked={selected === item.id} onChange={() => { setSelectedItemId(item.id); setQuantityInput("1"); }} className="mt-1 accent-orange-600" />

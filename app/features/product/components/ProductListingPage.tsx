@@ -469,7 +469,7 @@ function SearchFilterSidebar(props: {
   }
 
   return (
-    <aside className={`space-y-4 bg-white p-4 lg:sticky lg:top-20 lg:self-start lg:rounded-3xl lg:border lg:border-slate-200 lg:shadow-sm ${props.compact ? "" : "hidden lg:block"}`}>
+    <aside className={`space-y-4 bg-white p-4 lg:sticky lg:top-36 lg:max-h-[calc(100dvh-10rem)] lg:self-start lg:overflow-y-auto lg:rounded-3xl lg:border lg:border-slate-200 lg:shadow-sm ${props.compact ? "" : "hidden lg:block"}`}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="flex items-center gap-2 font-bold text-slate-950">
@@ -544,7 +544,8 @@ function SearchFilterSidebar(props: {
           {[5, 4, 3].map((value) => (
             <FilterLink key={value} active={props.rating === String(value)} href={buildSearchHref({ ...base, categoryId: props.showCategoryFilter ? props.categoryId : undefined, rating: String(value) }, props.basePath)}>
               <span className="inline-flex items-center gap-1">
-                {Array.from({ length: value }).map((_, index) => <StarIcon key={index} className="size-3 fill-amber-400 text-amber-400" />)}
+                <span className="sr-only">{t("product.rating")} {value}</span>
+                {Array.from({ length: value }).map((_, index) => <StarIcon key={index} aria-hidden="true" className="size-3 fill-amber-400 text-amber-400" />)}
                 & {t("product.up")}
               </span>
             </FilterLink>

@@ -16,6 +16,7 @@ import { useSession } from "#/lib/auth-client";
 import { shouldRetryQuery } from "#/lib/query-client";
 import { formatOrderStatus } from "../order-status";
 import { BuyAgainButton } from "./BuyAgainButton";
+import { OrderReturnProgress } from "#/features/buyer/components/OrderReturnProgress";
 
 export function OrderDetailPage({ orderId }: { orderId: string }) {
   const router = useRouter();
@@ -56,15 +57,15 @@ export function OrderDetailPage({ orderId }: { orderId: string }) {
         ) : null}
         {orderQuery.data ? (
           <>
-            <section className="rounded-lg border border-slate-200 bg-white p-4">
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <h1 className="text-xl font-bold text-slate-950">{orderQuery.data.orderNo}</h1>
+            <section className="rounded-2xl border border-slate-200 bg-white p-4">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <h1 className="break-words text-xl font-bold text-slate-950">{orderQuery.data.orderNo}</h1>
                   <p className="text-sm text-slate-500">{formatters.date(orderQuery.data.createdAt)}</p>
                 </div>
                 <Badge className="rounded-md bg-orange-600">{formatOrderStatus(orderQuery.data.status, t)}</Badge>
               </div>
-              <div className="mt-4 grid grid-cols-2 gap-3 text-sm">
+              <div className="mt-4 grid gap-3 sm:grid-cols-2 text-sm">
                 <Info label={t("order.payment")} value={formatOrderStatus(orderQuery.data.paymentStatus, t)} />
                 <Info label={t("common.total")} value={formatMoney(orderQuery.data.totalCents, orderQuery.data.currency)} />
                 {orderQuery.data.taxTotals ? <>
@@ -76,21 +77,21 @@ export function OrderDetailPage({ orderId }: { orderId: string }) {
               {orderQuery.data.status === "PENDING_PAYMENT" && ["PENDING", "REQUIRES_ACTION"].includes(orderQuery.data.paymentStatus) ? (
                 <div className="mt-4 border-t border-slate-100 pt-4">
                   <Button variant="outline" className="rounded-full text-red-700 hover:bg-red-50 hover:text-red-800" disabled={cancelMutation.isPending} onClick={() => { if (window.confirm(t("order.cancelConfirm"))) cancelMutation.mutate(); }}>{t("order.cancel")}</Button>
-                  {cancelMutation.isError ? <p className="mt-2 text-sm text-red-600">{t("order.cancelError")}</p> : null}
+                  {cancelMutation.isError ? <p role="alert" className="mt-2 text-sm text-red-600">{t("order.cancelError")}</p> : null}
                 </div>
               ) : null}
             </section>
 
-            <section className="rounded-lg border border-slate-200 bg-white p-4">
+            <section className="rounded-2xl border border-slate-200 bg-white p-4">
               <h2 className="mb-3 flex items-center gap-2 font-bold"><PackageCheckIcon className="size-5" />{t("order.items")}</h2>
               <div className="divide-y divide-slate-100">
                 {orderQuery.data.items.map((item) => (
-                  <div key={item.id} className="flex justify-between gap-3 py-3 text-sm">
-                    <div>
+                  <div key={item.id} className="grid gap-2 py-3 text-sm sm:grid-cols-[minmax(0,1fr)_auto]">
+                    <div className="min-w-0 break-words">
                       <p className="font-semibold text-slate-950">{item.productTitle}</p>
                       <p className="text-slate-500">{item.variantTitle} - {item.shopName}</p>
                     </div>
-                    <div className="text-right">
+                    <div className="min-w-0 break-all sm:text-right">
                       <p>x{item.quantity}</p>
                       <p className="font-semibold">{formatMoney(item.lineTotal, orderQuery.data.currency)}</p>
                     </div>
@@ -111,14 +112,16 @@ export function OrderDetailPage({ orderId }: { orderId: string }) {
               <BuyAgainButton orderId={orderQuery.data.id} />
             </section>
 
-            <section className="rounded-lg border border-slate-200 bg-white p-4">
+            <OrderReturnProgress key={orderQuery.data.id} orderId={orderQuery.data.id} orderNumber={orderQuery.data.orderNo} currency={orderQuery.data.currency} />
+
+            <section className="rounded-2xl border border-slate-200 bg-white p-4">
               <h2 className="mb-3 flex items-center gap-2 font-bold"><TruckIcon className="size-5" />{t("order.shipments")}</h2>
               {createChatMutation.isError ? <p role="alert" className="mb-3 text-sm text-red-700">{t("chat.openError")}</p> : null}
               <div className="space-y-3">
                 {orderQuery.data.shipments.map((shipment) => (
-                  <div key={shipment.id} className="rounded-lg border border-slate-200 p-3">
-                    <div className="flex items-center justify-between gap-3">
-                      <div>
+                  <div key={shipment.id} className="rounded-2xl border border-slate-200 p-3">
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div className="min-w-0 break-words">
                         <p className="font-semibold">{shipment.shopName}</p>
                         <p className="text-sm text-slate-500">{shipment.carrier ?? t("order.carrierPending")} {shipment.trackingNumber ?? ""}</p>
                       </div>
@@ -150,9 +153,9 @@ export function OrderDetailPage({ orderId }: { orderId: string }) {
 
 function Info({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-lg bg-slate-50 p-3">
+    <div className="min-w-0 rounded-xl bg-slate-50 p-3">
       <p className="text-xs text-slate-500">{label}</p>
-      <p className="mt-1 font-semibold text-slate-950">{value}</p>
+      <p className="mt-1 break-all font-semibold text-slate-950">{value}</p>
     </div>
   );
 }

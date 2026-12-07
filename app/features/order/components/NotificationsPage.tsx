@@ -50,23 +50,26 @@ export function NotificationsPage({ showTopBar = true, scope = "all" }: { showTo
 
   return (
     <>
-      {showTopBar ? <BuyerTopBar title={t("buyer.notifications")} /> : null}
+      {showTopBar ? <BuyerTopBar /> : null}
       <div className="mx-auto max-w-3xl space-y-3 px-3 py-4">
-        {!showTopBar ? <h1 className="text-2xl font-bold text-slate-950">{t(scope === "seller" ? "seller.nav.notifications" : "buyer.notifications")}</h1> : null}
+        <h1 className="text-2xl font-bold text-slate-950">{t(scope === "seller" ? "seller.nav.notifications" : "buyer.notifications")}</h1>
         {scope === "all" ? <PushNotificationManager /> : null}
-        <div className="rounded-3xl border border-slate-200 bg-white p-2 shadow-sm">
-          <div className="flex gap-2 overflow-x-auto">
+        <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm">
+          <div className="flex flex-wrap gap-2">
             {tabs.map((item) => (
-              <Button key={item.value} size="sm" variant={tab === item.value ? "default" : "ghost"} className={tab === item.value ? "rounded-full bg-orange-600 hover:bg-orange-700" : "rounded-full"} onClick={() => setTab(item.value)}>
+              <Button key={item.value} aria-pressed={tab === item.value} variant={tab === item.value ? "default" : "ghost"} className={tab === item.value ? "rounded-full bg-orange-600 hover:bg-orange-700" : "rounded-full"} onClick={() => setTab(item.value)}>
                 {t(item.labelKey)}
               </Button>
             ))}
-            <Button size="sm" variant="outline" className="ml-auto rounded-full" disabled={readAllMutation.isPending} onClick={() => readAllMutation.mutate()}>
+          </div>
+          <div className="flex justify-end border-t border-slate-100 pt-3">
+            <Button variant="outline" className="rounded-full" disabled={readAllMutation.isPending} aria-busy={readAllMutation.isPending} onClick={() => readAllMutation.mutate()}>
               <CheckCheckIcon className="size-4" />
               {t("notification.readAll")}
             </Button>
           </div>
         </div>
+        {readAllMutation.isError ? <p role="alert" className="rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">{t("notification.readAllError")}</p> : null}
         {notificationsQuery.isLoading ? <BuyerLoadingList /> : null}
         {notificationsQuery.isError ? <BuyerErrorState message={notificationsQuery.error.message} onRetry={() => void notificationsQuery.refetch()} /> : null}
         {notificationsQuery.isSuccess && notifications.length === 0 && tab === "all" ? <BuyerEmptyState title={t("notification.emptyTitle")} description={t("notification.emptyDescription")} /> : null}
@@ -75,15 +78,15 @@ export function NotificationsPage({ showTopBar = true, scope = "all" }: { showTo
           const Icon = notificationIcon(notification.type);
           const targetPath = notificationTargetPath(notification, scope);
           const card = (
-            <article className="rounded-lg border border-slate-200 bg-white p-4 transition-colors hover:border-orange-300">
+            <article className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition-colors hover:border-orange-300">
               <div className="flex gap-3">
                 <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-orange-50 text-orange-600"><Icon className="size-5" /></div>
                 <div className="min-w-0 flex-1">
-                  <div className="flex items-start justify-between gap-3">
-                    <h2 className="font-semibold text-slate-950">{formatNotificationTitle(notification, t, scope)}</h2>
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <h2 className="min-w-0 break-words font-semibold text-slate-950">{formatNotificationTitle(notification, t, scope)}</h2>
                     <Badge variant={notification.readAt ? "outline" : "default"} className="rounded-md">{formatNotificationType(notification.type, t, scope)}</Badge>
                   </div>
-                  {formatNotificationBody(notification, t, scope) ? <p className="mt-1 text-sm text-slate-600">{formatNotificationBody(notification, t, scope)}</p> : null}
+                  {formatNotificationBody(notification, t, scope) ? <p className="mt-1 break-words text-sm text-slate-600">{formatNotificationBody(notification, t, scope)}</p> : null}
                   <p className="mt-2 text-xs text-slate-400">{formatters.date(notification.createdAt)}</p>
                 </div>
               </div>
@@ -119,7 +122,8 @@ function formatNotificationType(type: string, t: ReturnType<typeof useTranslatio
   if (scope === "seller" && normalized === "payout_paid") return t("notification.event.sellerPayoutPaid.badge");
   if (scope === "seller" && normalized === "payout_rejected") return t("notification.event.sellerPayoutRejected.badge");
   if (normalized === "order_paid" && scope === "all") return t("notification.event.orderPaid.badge");
-  return type;
+  const category = tabs.find((item) => item.value === notificationTypeGroup(type));
+  return t(category?.labelKey ?? "notification.orders");
 }
 
 function formatNotificationTitle(notification: { type: string; title: string }, t: ReturnType<typeof useTranslations>, scope: "all" | "seller"): string {

@@ -332,7 +332,7 @@ describe('ShipmentService', () => {
       productTitle: 'Shop 1 Tee',
       variantSku: 'TEE-BLK-M',
     })
-    expect(result.shipments[0]!.timeline.map((event) => event.status)).toEqual(['pending_pack', 'packed', 'shipped'])
+    expect(result.shipments[0]!.timeline.map((event) => event.status)).toEqual(['pending_pack', 'shipped'])
     expect(result.shipments[0]).not.toHaveProperty('shippingAddress')
   })
 

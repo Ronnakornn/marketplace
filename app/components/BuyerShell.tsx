@@ -160,6 +160,7 @@ export function BuyerTopBar({ title, searchQuery = "", prefetchLinks = true }: {
         })}
         {title ? <p className="ml-auto truncate text-sm text-slate-500">{title}</p> : null}
       </nav>
+      {title ? <p className="mx-auto mt-2 max-w-6xl text-sm font-semibold text-slate-700 md:hidden">{title}</p> : null}
     </header>
   );
 }

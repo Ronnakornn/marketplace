@@ -74,6 +74,7 @@ export function MarketplaceGuestHome({ initialHome, locale }: { initialHome: Dis
     <div className="min-h-screen bg-[#f7f8fb] pb-36 text-slate-950">
       <GuestTopBar locale={locale} t={t} />
       <main className="mx-auto w-full max-w-6xl px-3 pb-10 pt-3 sm:px-5 lg:px-8">
+        <h1 className="sr-only">{t("common.marketplace")}</h1>
         <HeroPromo banners={home.banners} localePath={localePath} t={t} />
         <VoucherStrip promotions={home.promotions} localePath={localePath} />
         <FlashSaleSection flashSale={home.flashSale} loginHref={localePath("/login")} localePath={localePath} formatMoney={formatMoney} t={t} />

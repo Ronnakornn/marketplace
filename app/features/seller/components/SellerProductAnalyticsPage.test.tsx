@@ -83,6 +83,7 @@ const analyticsData = {
 
 let analyticsState: ReturnType<typeof makeState> = makeState({ data: analyticsData });
 let pathname = "/seller/analytics/products";
+let analyticsLocale = "en";
 
 vi.mock("next/link", () => ({
   default: ({ href, children, prefetch: _prefetch, ...props }: { href: string; children: ReactNode; prefetch?: boolean }) => <a href={href} {...props}>{children}</a>,
@@ -99,7 +100,7 @@ vi.mock("#/i18n/navigation", () => ({
 }));
 
 vi.mock("#/i18n/client", () => ({
-  useLocale: () => "en",
+  useLocale: () => analyticsLocale,
   useTranslations: () => (key: string) => ({
     "seller.nav.dashboard": "Dashboard",
     "seller.nav.products": "Products",
@@ -154,6 +155,7 @@ vi.mock("#/i18n/client", () => ({
     "seller.analytics.tune": "Tune",
     "seller.analytics.skuSummary": "{units} units / {orders} orders",
     "seller.analytics.loadError": "Failed to load product analytics.",
+    "seller.manage.status.active": analyticsLocale === "th" ? "ใช้งานอยู่" : "Active",
     "common.retry": "Retry",
     "common.showing": "Showing",
     "common.of": "of",
@@ -218,9 +220,23 @@ afterEach(() => {
   vi.clearAllMocks();
   analyticsState = makeState({ data: analyticsData });
   pathname = "/seller/analytics/products";
+  analyticsLocale = "en";
 });
 
 describe("Seller product analytics page", () => {
+  it("localizes product status and preserves exact revenue in the selected locale", () => {
+    analyticsLocale = "th";
+    analyticsState = makeState({ data: {
+      ...analyticsData,
+      summary: { ...analyticsData.summary, currency: "THB", revenue: "9007199254740993" },
+    } });
+    render(<SellerProductAnalyticsPage />);
+    expect(screen.getByText("Main Shop / ใช้งานอยู่")).toBeTruthy();
+    expect(screen.queryByText("Main Shop / ACTIVE")).toBeNull();
+    expect(screen.getByText("฿90,071,992,547,409.93")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "30 days" }).getAttribute("aria-pressed")).toBe("true");
+  });
+
   it("renders API conversion fractions as percentages in summary, product rows, and low performers", () => {
     analyticsState = makeState({
       data: {

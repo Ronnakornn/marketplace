@@ -21,7 +21,7 @@ import { Label } from "#/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "#/components/ui/select";
 
 import { Textarea } from "#/components/ui/textarea";
-import { useTranslations } from "#/i18n/client";
+import { useFormatters, useTranslations } from "#/i18n/client";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "#/components/ui/tabs";
 import { AdminDataShell } from "./AdminDataShell";
 import { AdminStatusBadge } from "./AdminStatusBadge";
@@ -79,13 +79,6 @@ const QUESTION_STATUSES = ["PENDING", "PUBLISHED", "HIDDEN"] as const;
 const ANSWER_STATUSES = ["PENDING", "PUBLISHED", "HIDDEN"] as const;
 
 const QUEUES: QueueKey[] = ["reviews", "reports", "questions", "answers"];
-
-function formatDate(value: string | Date) {
-  return new Intl.DateTimeFormat("en-US", {
-    dateStyle: "medium",
-    timeStyle: "short",
-  }).format(new Date(value));
-}
 
 function readErrorMessage(error: unknown, fallback: string) {
   if (error instanceof Error) return error.message;
@@ -174,6 +167,7 @@ function needsAnswerNote(status: string) {
 }
 
 export function AdminContentModerationQueues() {
+  const { date: formatDate } = useFormatters();
   const t = useTranslations();
   const [activeQueue, setActiveQueue] = useState<QueueKey>("reviews");
   const [page, setPage] = useState<Record<QueueKey, number>>({

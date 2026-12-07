@@ -28,7 +28,7 @@ export function SupportListPage({ role }: { role: SupportRole }) {
       {role === 'buyer' ? <Button asChild className="bg-orange-600 hover:bg-orange-700"><Link href={localePath('/support/new')}>{t('support.createTicket')}</Link></Button> : null}
     </div>
     <label className="block max-w-sm text-sm font-medium">{t('support.ticketStatus')}
-      <select className="mt-2 w-full rounded-lg border border-slate-300 bg-white p-2" value={status ?? ''} onChange={(event) => { setStatus(ticketStatuses.find((value) => value === event.target.value)); setPage(1) }}>
+      <select className="mt-2 min-h-11 w-full min-w-0 rounded-xl border border-input bg-background px-3 py-2 text-sm text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" value={status ?? ''} onChange={(event) => { setStatus(ticketStatuses.find((value) => value === event.target.value)); setPage(1) }}>
         <option value="">{t('support.allStatuses')}</option>
         {ticketStatuses.map((value) => <option key={value} value={value}>{t(`support.status.${value}`)}</option>)}
       </select>
@@ -36,12 +36,12 @@ export function SupportListPage({ role }: { role: SupportRole }) {
     {query.isLoading ? <SupportLoading /> : null}
     {query.isError ? <SupportError retry={() => void query.refetch()} /> : null}
     {query.data ? <>
-      {query.data.items.length === 0 ? <p className="rounded-xl border border-dashed border-slate-300 bg-white p-8 text-center text-slate-600">{t('support.empty')}</p> : <div className="space-y-3">
-        {query.data.items.map((ticket) => <Link key={ticket.id} href={localePath(`${supportBase(role)}/${ticket.id}${shopId ? `?shopId=${encodeURIComponent(shopId)}` : ''}`)} className="block rounded-xl border border-slate-200 bg-white p-4 transition hover:border-orange-400 focus-visible:outline-orange-600">
+      {query.data.items.length === 0 ? <p className="rounded-2xl border border-dashed border-input bg-card text-card-foreground p-8 text-center text-muted-foreground">{t('support.empty')}</p> : <div className="space-y-3">
+        {query.data.items.map((ticket) => <Link key={ticket.id} href={localePath(`${supportBase(role)}/${ticket.id}${shopId ? `?shopId=${encodeURIComponent(shopId)}` : ''}`)} className="block rounded-2xl border border-border bg-card text-card-foreground p-4 transition hover:border-orange-400 focus-visible:outline-orange-600">
           <div className="flex min-w-0 flex-wrap items-center justify-between gap-2"><h2 className="min-w-0 flex-1 break-words font-semibold">{ticket.subject}</h2><Badge variant="outline">{t(`support.status.${ticket.status}`)}</Badge></div>
-          <p className="mt-2 break-words text-sm text-slate-600">{ticket.shop?.name ?? t('support.platformSupport')}</p>
+          <p className="mt-2 break-words text-sm text-muted-foreground">{ticket.shop?.name ?? t('support.platformSupport')}</p>
           {ticket.disputes.length ? <p className="mt-1 text-sm font-medium text-orange-700">{t('support.returnAppeal')}</p> : null}
-          <p className="mt-2 text-xs text-slate-500">{formatters.date(ticket.updatedAt)}</p>
+          <p className="mt-2 text-xs text-muted-foreground">{formatters.date(ticket.updatedAt)}</p>
         </Link>)}
       </div>}
       <SupportPaging page={page} total={query.data.total} onPage={setPage} busy={query.isFetching} />

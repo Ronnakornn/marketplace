@@ -11,6 +11,7 @@ import { Input } from "#/components/ui/input";
 import { Label } from "#/components/ui/label";
 import { Textarea } from "#/components/ui/textarea";
 import { useTranslations } from "#/i18n/client";
+import { adminActionErrorMessage } from "./admin-action-error";
 
 type RequiredActionField = {
   label: string;
@@ -19,14 +20,6 @@ type RequiredActionField = {
   maxLength: number;
   multiline?: boolean;
 };
-
-function actionErrorMessage(error: unknown, fallback: string): string {
-  if (!error || typeof error !== "object") return fallback;
-  if ("message" in error && typeof error.message === "string") return error.message;
-  if ("value" in error) return actionErrorMessage(error.value, fallback);
-  if ("error" in error) return actionErrorMessage(error.error, fallback);
-  return fallback;
-}
 
 export function AdminActionDialog(props: {
   action: string;
@@ -66,7 +59,7 @@ export function AdminActionDialog(props: {
       await props.onConfirm(trimmedValue);
       props.onClose();
     } catch (failure) {
-      setError(actionErrorMessage(failure, t("admin.financialAction.failed")));
+      setError(adminActionErrorMessage(failure, t("admin.financialAction.failed"), t("admin.refunds.secondAdminRequired")));
     } finally {
       submissionLock.current = false;
       setSubmitting(false);

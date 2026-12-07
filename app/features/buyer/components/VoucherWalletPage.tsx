@@ -33,8 +33,9 @@ export function VoucherWalletPage() {
 
   return (
     <>
-      <BuyerTopBar title={t("buyer.voucherWallet")} />
+      <BuyerTopBar />
       <div className="mx-auto max-w-5xl space-y-3 px-3 pb-28 pt-4">
+        <h1 className="text-2xl font-bold text-slate-950">{t("buyer.voucherWallet")}</h1>
         {couponsQuery.isLoading ? <BuyerLoadingList /> : null}
         {couponsQuery.isError ? <BuyerErrorState message={couponsQuery.error.message} onRetry={() => void couponsQuery.refetch()} /> : null}
         {couponsQuery.isSuccess && coupons.length === 0 ? <BuyerEmptyState title={t("buyer.noVouchersTitle")} description={t("buyer.noVouchersDescription")} /> : null}
@@ -44,10 +45,10 @@ export function VoucherWalletPage() {
               <div className="flex items-start gap-3">
                 <div className="flex size-11 shrink-0 items-center justify-center rounded-full bg-orange-50 text-orange-600"><TicketIcon className="size-5" /></div>
                 <div className="min-w-0 flex-1">
-                  <p className="text-xs font-bold uppercase text-orange-600">{coupon.code}</p>
-                  <h2 className="mt-1 text-lg font-extrabold text-slate-950">{coupon.title || couponLabel(coupon, t, formatters.currency)}</h2>
-                  {coupon.description ? <p className="mt-1 text-sm text-slate-500">{coupon.description}</p> : null}
-                  <p className="mt-1 text-sm text-slate-500">
+                  <p className="break-all text-xs font-bold uppercase text-orange-600">{coupon.code}</p>
+                  <h2 className="mt-1 break-words text-lg font-extrabold text-slate-950">{coupon.title || couponLabel(coupon, t, formatters.currency)}</h2>
+                  {coupon.description ? <p className="mt-1 break-words text-sm text-slate-500">{coupon.description}</p> : null}
+                  <p className="mt-1 break-words text-sm text-slate-500">
                     {coupon.minOrderCents !== null && compareMinorUnits(coupon.minOrderCents, 0) > 0 ? t("buyer.minSpend").replace("{amount}", formatters.currency(coupon.minOrderCents)) : t("buyer.readyToApplyAtCheckout")}
                   </p>
                   {coupon.endsAt ? <p className="mt-1 text-xs text-slate-400">{t("buyer.endsAt").replace("{time}", formatters.date(coupon.endsAt))}</p> : null}
@@ -64,16 +65,16 @@ export function VoucherWalletPage() {
                   disabled={claimMutation.isPending}
                   onClick={() => claimMutation.mutate(coupon.id)}
                 >
-                  {t("buyer.claimVoucher")}
+                  {t(claimMutation.isPending && claimMutation.variables === coupon.id ? "common.loading" : "buyer.claimVoucher")}
                 </Button>
               )}
               {claimMutation.isError && claimMutation.variables === coupon.id ? (
-                <p className="mt-2 text-sm text-red-600">{claimMutation.error.message}</p>
+                <p role="alert" className="mt-2 break-words text-sm text-red-600">{claimMutation.error.message}</p>
               ) : null}
             </article>
           ))}
         </div>
-        {couponsQuery.hasNextPage ? <Button variant="outline" disabled={couponsQuery.isFetchingNextPage} onClick={() => void couponsQuery.fetchNextPage()}>{t("common.next")}</Button> : null}
+        {couponsQuery.hasNextPage ? <Button variant="outline" disabled={couponsQuery.isFetchingNextPage} onClick={() => void couponsQuery.fetchNextPage()}>{t(couponsQuery.isFetchingNextPage ? "common.loading" : "common.loadMore")}</Button> : null}
       </div>
     </>
   );

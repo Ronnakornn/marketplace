@@ -12,14 +12,7 @@ import {
   useUpdateRefundPlan, useUpdateRefundStatus,
 } from "../hooks/useAdminOperations";
 import { AdminActionDialog } from "./AdminActionDialog";
-
-function operationMessage(error: unknown, fallback: string): string {
-  if (!error || typeof error !== "object") return fallback;
-  if ("message" in error && typeof error.message === "string") return error.message;
-  if ("value" in error) return operationMessage(error.value, fallback);
-  if ("error" in error) return operationMessage(error.error, fallback);
-  return fallback;
-}
+import { adminActionErrorMessage } from "./admin-action-error";
 
 function refundMoney(amount: MinorUnitValue, currency: string): string {
   return formatMinorCurrency(amount, "en-US", currency);
@@ -46,7 +39,7 @@ export function PrepareCancellationRefund({ order }: { order: CancellationOrder 
         shipping: shops.map((shop) => ({ shopOrderId: shop.id, cause: "PRE_SHIPMENT_CANCEL" })),
       } })}>{t("admin.refunds.prepareCancellation")}</Button>
     {prepare.data ? <p role="status" className="text-sm text-emerald-700 dark:text-emerald-400">{t("admin.refunds.cancellationPrepared").replace("{amount}", refundMoney(prepare.data.amount, prepare.data.payment.currency))}</p> : null}
-    {prepare.error ? <p role="alert" className="text-sm text-destructive">{operationMessage(prepare.error, t("admin.refunds.operationFailed"))}</p> : null}
+    {prepare.error ? <p role="alert" className="text-sm text-destructive">{adminActionErrorMessage(prepare.error, t("admin.refunds.operationFailed"), t("admin.refunds.secondAdminRequired"))}</p> : null}
   </div>;
 }
 
@@ -129,6 +122,6 @@ export function RefundSettlementActions({ refund }: { refund: SettlementRefund }
         onConfirm={(reference) => updateStatus.mutateAsync({ id: refund.id, status: nextStatus, externalReference: nextStatus === "SUCCESS" ? reference : undefined })}
       />
     ) : null}
-    {updatePlan.error || updateStatus.error ? <p role="alert" className="max-w-80 text-sm text-destructive">{operationMessage(updatePlan.error ?? updateStatus.error, t("admin.refunds.operationFailed"))}</p> : null}
+    {updatePlan.error || updateStatus.error ? <p role="alert" className="max-w-80 text-sm text-destructive">{adminActionErrorMessage(updatePlan.error ?? updateStatus.error, t("admin.refunds.operationFailed"), t("admin.refunds.secondAdminRequired"))}</p> : null}
   </div>;
 }

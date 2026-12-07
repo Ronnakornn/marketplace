@@ -166,6 +166,7 @@ export function MarketplaceHome({ initialHome, user = null }: MarketplaceHomePro
 
       <FavoriteStatusesProvider productIds={[...visibleProducts, ...home.newArrivals, ...home.recentlyViewed].map((product) => product.id)}>
       <main ref={productImpressionsRef} className="mx-auto w-full max-w-6xl px-3 pb-10 pt-3 sm:px-5 lg:px-8">
+        <h1 className="sr-only">{t("common.marketplace")}</h1>
         <HeroPromo banners={home.banners} />
         <VoucherStrip
           promotions={home.promotions}

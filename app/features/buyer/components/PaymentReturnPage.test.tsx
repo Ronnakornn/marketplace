@@ -30,7 +30,7 @@ vi.mock("#/components/BuyerState", () => ({
 vi.mock("#/components/ui/alert", () => ({
   Alert: ({ children }: { children: ReactNode }) => <section>{children}</section>,
   AlertDescription: ({ children }: { children: ReactNode }) => <p>{children}</p>,
-  AlertTitle: ({ children }: { children: ReactNode }) => <h1>{children}</h1>,
+  AlertTitle: ({ children }: { children: ReactNode }) => <div>{children}</div>,
 }));
 
 vi.mock("#/components/ui/button", () => ({
@@ -59,6 +59,7 @@ vi.mock("#/i18n/client", () => ({
     "buyer.viewOrder": "View order",
     "buyer.shopMore": "Shop more",
     "order.payment": "Payment",
+    "order.statuses.succeeded": "Successful",
     "common.total": "Total",
   })[key] ?? key,
 }));
@@ -100,6 +101,9 @@ describe("PaymentReturnPage", () => {
 
     await act(async () => vi.advanceTimersByTimeAsync(2_000));
     await vi.waitFor(() => expect(screen.getByText("Payment confirmed")).toBeTruthy());
+    expect(screen.getByRole("heading", { level: 1, name: "Payment status" })).toBeTruthy();
+    expect(screen.getByText("Successful")).toBeTruthy();
+    expect(screen.queryByText("SUCCEEDED")).toBeNull();
     expect(paymentReturnMocks.fetchOrder).toHaveBeenCalledTimes(2);
 
     await act(async () => vi.advanceTimersByTimeAsync(10_000));

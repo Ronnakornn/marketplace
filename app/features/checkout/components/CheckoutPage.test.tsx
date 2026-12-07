@@ -261,7 +261,12 @@ describe("CheckoutPage", () => {
     fireEvent.click(placeOrderButton);
 
     const paymentLink = await screen.findByRole("link", { name: "Continue to payment" });
-    await waitFor(() => expect(screen.getByText("Empty cartYour cart is empty.")).toBeTruthy());
+    expect(screen.queryByText("Empty cart", { exact: false })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Place order" })).toBeNull();
+    expect(screen.getByRole("link", { name: "checkout.viewOrder" }).getAttribute("href")).toBe("/en/orders/order-1");
+    expect(screen.getByText("Order ORD-TEST created.")).toBeTruthy();
+    expect(screen.getByText("checkout.paymentNextStep")).toBeTruthy();
+    expect(createCheckout).toHaveBeenCalledTimes(1);
     expect(paymentLink.getAttribute("href")).toBe("/en/payment/mock/payment-1");
   });
 
