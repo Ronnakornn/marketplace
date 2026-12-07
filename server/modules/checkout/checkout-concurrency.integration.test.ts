@@ -124,6 +124,55 @@ describe.skipIf(!url)('checkout creation concurrency on PostgreSQL', () => {
     expect(await prisma.payment.findFirstOrThrow({ where: { order: { userId: { in: buyers } } } })).toMatchObject({ amount: 10000n, status: 'PENDING' })
   })
 
+  it.skipIf(process.env.CHECKOUT_BURST_TEST !== 'true')('handles a burst of 1,000 distinct buyers for 100 units of one SKU', async () => {
+    const { variants } = await fixture()
+    const variantId = variants[0]!.id
+    const stock = 100
+    const buyers = Array.from({ length: 1000 }, () => ({
+      id: randomUUID(), role: 'USER' as const, cartId: randomUUID(), addressId: randomUUID(),
+    }))
+    await prisma.inventory.update({ where: { variantId }, data: { quantityOnHand: stock } })
+    await prisma.user.createMany({ data: buyers.map(({ id }) => ({ id, name: 'Burst buyer', email: `${id}@example.test` })) })
+    await prisma.address.createMany({ data: buyers.map(({ id, addressId }) => ({
+      id: addressId, userId: id, recipientName: 'Burst buyer', line1: '1 Test Road', city: 'Bangkok', postalCode: '10110', country: 'TH',
+    })) })
+    await prisma.cart.createMany({ data: buyers.map(({ id, cartId }) => ({ id: cartId, userId: id })) })
+    await prisma.cartItem.createMany({ data: buyers.map(({ cartId }) => ({ cartId, variantId, quantity: 1, unitPrice: 10000 })) })
+    const checkout = service()
+    const reserve = (buyer: typeof buyers[number]) => checkout.createCheckout(buyer, {
+      cartId: buyer.cartId, addressId: buyer.addressId, paymentMethod: 'card',
+    })
+    const results = await Promise.allSettled(buyers.map(reserve))
+    const outcomes = { reserved: 0, soldOut: 0, busy: 0, unexpected: {} as Record<string, number> }
+    for (const result of results) {
+      if (result.status === 'fulfilled') outcomes.reserved++
+      else if (result.reason?.code === 'INSUFFICIENT_STOCK') outcomes.soldOut++
+      else if (result.reason?.code === 'CHECKOUT_BUSY') outcomes.busy++
+      else {
+        const code = result.reason?.code ?? result.reason?.name ?? 'unknown'
+        outcomes.unexpected[code] = (outcomes.unexpected[code] ?? 0) + 1
+      }
+    }
+    const inventory = await prisma.inventory.findUniqueOrThrow({ where: { variantId } })
+    expect(inventory.quantityOnHand).toBe(stock)
+    expect(inventory.quantityReserved).toBe(outcomes.reserved)
+    const reservations = await prisma.inventoryReservation.count({ where: { inventoryId: inventory.id, status: 'ACTIVE' } })
+    expect(reservations).toBe(outcomes.reserved)
+    expect(outcomes.unexpected).toEqual({})
+    expect(outcomes.reserved).toBeGreaterThan(0)
+    expect(outcomes.reserved).toBeLessThanOrEqual(stock)
+    expect(outcomes.busy + outcomes.soldOut + outcomes.reserved).toBe(buyers.length)
+
+    const rejectedBuyers = buyers.filter((_, index) => {
+      const result = results[index]
+      return result?.status === 'rejected' && result.reason?.code === 'CHECKOUT_BUSY'
+    })
+    for (const buyer of rejectedBuyers.slice(0, stock - outcomes.reserved)) await reserve(buyer)
+    expect(await prisma.inventory.findUniqueOrThrow({ where: { variantId } })).toMatchObject({
+      quantityOnHand: stock, quantityReserved: stock,
+    })
+  }, 120000)
+
   it('rolls back order, reservations, coupon and coins when payment creation fails after their writes', async () => {
     const data = await fixture()
     const wallet = await prisma.buyerCoinWallet.create({ data: { userId: data.user.id, balance: 100 } })

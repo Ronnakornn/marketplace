@@ -1,4 +1,5 @@
 import { MoneyAmountError, moneyNumber, moneyInteger } from '#server/lib/money.ts'
+import { Prisma } from '#generated/client/client.ts'
 import type {
   Address,
   Cart,
@@ -168,13 +169,24 @@ export class PrismaCheckoutRepository implements ICheckoutRepository {
     this.commissionService = new CommissionService(appContext)
   }
 
-  transaction<T>(callback: (repo: ICheckoutRepository) => Promise<T>): Promise<T> {
+  async transaction<T>(callback: (repo: ICheckoutRepository) => Promise<T>): Promise<T> {
     const client = this.prisma as PrismaClient
     if (typeof client.$transaction !== 'function') {
       return callback(this)
     }
 
-    return client.$transaction((tx) => callback(new PrismaCheckoutRepository({ logger: this.logger, config: { environment: 'transaction' } }, tx)))
+    let started = false
+    try {
+      return await client.$transaction((tx) => {
+        started = true
+        return callback(new PrismaCheckoutRepository({ logger: this.logger, config: { environment: 'transaction' } }, tx))
+      })
+    } catch (error) {
+      if (!started && error instanceof Prisma.PrismaClientKnownRequestError && (error.code === 'P2028' || error.code === 'P2024')) {
+        throw new CheckoutServiceError('Checkout is busy. Please try again.', 503, 'CHECKOUT_BUSY')
+      }
+      throw error
+    }
   }
 
   async lockCartForCheckout(cartId: string): Promise<void> {

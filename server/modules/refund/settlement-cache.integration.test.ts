@@ -66,14 +66,14 @@ describe.skipIf(!databaseUrl || !redisUrl)('settlement cancellation cache on Pos
     return [...new Set(keys)]
   }
 
-  async function warmEntry(pattern: string) {
+  async function warmEntries(pattern: string, expectedCount = 1) {
     const keys = await matchingKeys(pattern)
-    expect(keys).toHaveLength(1)
-    const key = keys[0]
-    if (!key) throw new Error(`Expected one warmed cache key for ${pattern}`)
-    const value = await client.get(key)
-    if (value === null) throw new Error(`Cache was not physically warmed: ${key}`)
-    return { key, value }
+    expect(keys).toHaveLength(expectedCount)
+    return Promise.all(keys.map(async (key) => {
+      const value = await client.get(key)
+      if (value === null) throw new Error(`Cache was not physically warmed: ${key}`)
+      return { key, value }
+    }))
   }
 
   it('refreshes warmed detail, discovery, search and affected seller caches on completion and replay', async () => {
@@ -111,9 +111,12 @@ describe.skipIf(!databaseUrl || !redisUrl)('settlement cancellation cache on Pos
     expect(before.detail.soldCount).toBe(1)
     expect(before.recommendations.items.find((item) => item.productId === canceled.product.id)).toMatchObject({ soldCount: 1, stock: 9 })
     expect(before.search.items.find((item) => item.productId === canceled.product.id)).toMatchObject({ soldCount: 1, variants: [expect.objectContaining({ stock: 9 })] })
-    const detailEntry = await warmEntry(cache.keys.productDetail(canceled.product.id, 'en'))
-    const recommendationEntry = await warmEntry(`${prefix}:money-v2:recommendations:*`)
-    const searchEntry = await warmEntry(`${prefix}:money-v2:search:products:*`)
+    const productEntries = [
+      ...(await warmEntries(cache.keys.productDetail(canceled.product.id, 'en'))),
+      ...(await warmEntries(`${prefix}:money-v2:recommendations:*`)),
+      ...(await warmEntries(`${prefix}:money-v2:search:products:*`, 2)),
+    ]
+    const productKeys = productEntries.map(({ key }) => key)
     const dashboardKey = cache.keys.sellerDashboard(canceled.shop.id)
     const insightsKey = cache.keys.sellerDashboardInsights(canceled.shop.id, { range: '7d' })
     const retainedDashboardKey = cache.keys.sellerDashboard(retained.shop.id)
@@ -132,7 +135,7 @@ describe.skipIf(!databaseUrl || !redisUrl)('settlement cancellation cache on Pos
     expect(refund.amount).toBe(10500n)
     await admin.updateRefundStatus(processingAdmin, refund.id, { status: 'PROCESSING' })
     await admin.updateRefundStatus(completingAdmin, refund.id, { status: 'SUCCESS', externalReference: `CACHE-${refund.id}` })
-    for (const key of [detailEntry.key, recommendationEntry.key, searchEntry.key, dashboardKey, insightsKey]) expect(await client.get(key)).toBeNull()
+    for (const key of [...productKeys, dashboardKey, insightsKey]) expect(await client.get(key)).toBeNull()
     expect(await cache.get(retainedDashboardKey)).toEqual({ marker: 'owned-test-cache' })
     expect(await cache.get(unrelatedKey)).toEqual({ marker: 'owned-test-cache' })
 
@@ -143,10 +146,10 @@ describe.skipIf(!databaseUrl || !redisUrl)('settlement cancellation cache on Pos
     expect(after.search.items.find((item) => item.productId === canceled.product.id)).toMatchObject({ soldCount: 0, variants: [expect.objectContaining({ stock: 10 })] })
     expect(after.search.items.find((item) => item.productId === retained.product.id)).toMatchObject({ soldCount: 1, variants: [expect.objectContaining({ stock: 9 })] })
 
-    for (const { key, value } of [detailEntry, recommendationEntry, searchEntry]) await client.set(key, value, 'EX', 300)
+    for (const { key, value } of productEntries) await client.set(key, value, 'EX', 300)
     await cache.set(dashboardKey, { marker: 'owned-test-cache' })
     await admin.updateRefundStatus(completingAdmin, refund.id, { status: 'SUCCESS', externalReference: `CACHE-${refund.id}` })
-    for (const key of [detailEntry.key, recommendationEntry.key, searchEntry.key, dashboardKey]) expect(await client.get(key)).toBeNull()
+    for (const key of [...productKeys, dashboardKey]) expect(await client.get(key)).toBeNull()
     const replayed = await readProducts()
     expect(replayed.detail.variants[0]?.inventory?.quantityOnHand).toBe(10)
     expect(replayed.recommendations.items.find((item) => item.productId === canceled.product.id)?.soldCount).toBe(0)

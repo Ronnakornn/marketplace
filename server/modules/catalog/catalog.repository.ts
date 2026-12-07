@@ -876,49 +876,23 @@ export class PrismaCatalogRepository implements ICatalogRepository {
     if (uniqueProductIds.length === 0) return []
     this.logger.debug('PrismaCatalogRepository.findProductMetrics', { productCount: uniqueProductIds.length })
 
-    const [ratingRows, variants] = await Promise.all([
-      this.prisma.review.groupBy({
-        by: ['productId'],
-        where: { productId: { in: uniqueProductIds }, status: 'PUBLISHED' },
-        _avg: { rating: true },
-        _count: { rating: true },
-      }),
-      this.prisma.productVariant.findMany({
-        where: { productId: { in: uniqueProductIds } },
-        select: { id: true, productId: true },
-      }),
-    ])
-    const variantProductIds = new Map(variants.map((variant) => [variant.id, variant.productId]))
-    const salesRows = variants.length === 0
-      ? []
-      : await this.prisma.orderItem.groupBy({
-          by: ['variantId'],
-          where: {
-            variantId: { in: variants.map((variant) => variant.id) },
-            order: { paymentStatus: 'SUCCEEDED' },
-            fulfillmentStatus: { not: 'CANCELED' },
-          },
-          _sum: { quantity: true },
-        })
-    const ratingByProductId = new Map(ratingRows.map((row) => [row.productId, row]))
-    const soldByProductId = new Map<string, number>()
-    for (const row of salesRows) {
-      const productId = variantProductIds.get(row.variantId)
-      if (!productId) continue
-      soldByProductId.set(productId, (soldByProductId.get(productId) ?? 0) + (row._sum.quantity ?? 0))
-    }
-
-    return uniqueProductIds.map((productId) => {
-      const rating = ratingByProductId.get(productId)
-      return {
-        productId,
-        rating: rating?._avg.rating === null || rating?._avg.rating === undefined
-          ? 0
-          : Number(Number(rating._avg.rating).toFixed(2)),
-        ratingCount: rating?._count.rating ?? 0,
-        soldCount: soldByProductId.get(productId) ?? 0,
-      }
-    })
+    const rows = await this.prisma.$queryRaw<CatalogProductMetric[]>(Prisma.sql`
+      SELECT ids.id AS "productId", reviews.rating, reviews."ratingCount",
+             COALESCE((
+               SELECT SUM(item.quantity) FROM "ProductVariant" variant
+               JOIN "OrderItem" item ON item."variantId" = variant.id
+               JOIN "Order" parent ON parent.id = item."orderId"
+               WHERE variant."productId" = ids.id AND parent."paymentStatus" = 'SUCCEEDED'
+                 AND item."fulfillmentStatus" <> 'CANCELED'
+             ), 0)::float8 AS "soldCount"
+      FROM unnest(ARRAY[${Prisma.join(uniqueProductIds)}]::uuid[]) WITH ORDINALITY AS ids(id, position)
+      CROSS JOIN LATERAL (
+        SELECT COALESCE(AVG(rating), 0)::float8 AS rating, COUNT(rating)::float8 AS "ratingCount"
+        FROM "Review" WHERE "productId" = ids.id AND status = 'PUBLISHED'
+      ) reviews
+      ORDER BY ids.position
+    `)
+    return rows.map(row => ({ ...row, rating: Number(row.rating.toFixed(2)) }))
   }
 
   async countProductStatuses() {

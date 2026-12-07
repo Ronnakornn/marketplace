@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { mkdir, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import os from 'node:os'
+import { createHistogram } from 'node:perf_hooks'
 import { hashPassword } from 'better-auth/crypto'
 import { PrismaPg } from '@prisma/adapter-pg'
 import { PrismaClient } from '../generated/client/client.ts'
@@ -26,6 +27,7 @@ const checkoutsPerMinute = positive('LOAD_TEST_CHECKOUTS_PER_MINUTE', 10)
 const thinkMs = positive('LOAD_TEST_THINK_MS', 1000)
 const timeoutMs = positive('LOAD_TEST_TIMEOUT_MS', 10000, true)
 const p95LimitMs = positive('LOAD_TEST_P95_MS', 1000)
+const catalogP95LimitMs = positive('LOAD_TEST_CATALOG_P95_MS', Math.min(300, p95LimitMs))
 const errorLimit = positive('LOAD_TEST_ERROR_RATE', 0.01)
 const expectedCheckouts = Math.floor(minutes * checkoutsPerMinute)
 // Explicit local-only model: the target must trust this harness as its proxy.
@@ -34,8 +36,9 @@ const distinctClientIps = process.env.LOAD_TEST_DISTINCT_CLIENT_IPS === 'true'
 const output = path.resolve(process.env.LOAD_TEST_REPORT ?? 'test-results/production-load.json')
 const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: databaseUrl }) })
 type Actor = { cookie: string; addressId: string; clientIp?: string }
-type Metric = { count: number; errors: number; durations: number[]; statuses: Record<string, number>; failureTypes: Record<string, number> }
+type Metric = { count: number; errors: number; latencyUs: ReturnType<typeof createHistogram>; statuses: Record<string, number>; failureTypes: Record<string, number> }
 const metrics: Record<string, Metric> = {}
+const combinedLatencyUs = createHistogram()
 let measuring = false
 let checkoutAttempts = 0
 let checkoutSuccesses = 0
@@ -65,6 +68,9 @@ try {
   const shop = await prisma.shop.create({ data: { ownerId: seller.id, sellerProfileId: profile.id, name: 'Load shop', slug: tag, status: 'ACTIVE', contactEmail: seller.email, contactPhone: '0800000000' } })
   const product = await prisma.product.create({ data: { shopId: shop.id, title: 'Load fixture product', slug: tag, status: 'ACTIVE' } })
   const variant = await prisma.productVariant.create({ data: { productId: product.id, title: 'Load variant', sku: tag, price: 1000, inventory: { create: { quantityOnHand: Math.ceil(minutes * checkoutsPerMinute) + users + 100 } } } })
+  const secondShop = await prisma.shop.create({ data: { ownerId: seller.id, sellerProfileId: profile.id, name: 'Second load shop', slug: `${tag}-second`, status: 'ACTIVE', contactEmail: seller.email, contactPhone: '0800000000' } })
+  const secondProduct = await prisma.product.create({ data: { shopId: secondShop.id, title: 'Second load fixture product', slug: `${tag}-second`, status: 'ACTIVE' } })
+  const secondVariant = await prisma.productVariant.create({ data: { productId: secondProduct.id, title: 'Second load variant', sku: `${tag}-second`, price: 1500, inventory: { create: { quantityOnHand: expectedCheckouts + users + 100 } } } })
   fixture = { tag, productId: product.id, variantId: variant.id }
   const actors: Actor[] = []
   for (let i = 0; i < users; i++) {
@@ -112,16 +118,17 @@ try {
         if (interrupted) return
         checkoutAttempts++
         try {
-          const cart = await request('cart-add', '/api/cart/items', actor, { variantId: variant.id, quantity: 1 })
+          await request('cart-add', '/api/cart/items', actor, { variantId: variant.id, quantity: 1 })
+          const cart = await request('cart-add', '/api/cart/items', actor, { variantId: secondVariant.id, quantity: 1 })
           const cartItemIds = Array.isArray(cart.shops)
             ? cart.shops.flatMap((group: { items: Array<{ id: string }> }) => group.items.map(item => item.id)) : []
-          if (typeof cart.id !== 'string' || cartItemIds.length === 0) throw new Error('Invalid cart response')
+          if (typeof cart.id !== 'string' || cart.shops?.length !== 2 || cartItemIds.length !== 2) throw new Error('Invalid multi-shop cart response')
           const selection = { cartId: cart.id, cartItemIds }
-          await request('checkout-quote', '/api/checkout/quote', actor, selection,
-            value => typeof value.grandTotal === 'number' && value.grandTotal > 0)
+          const quote = await request('checkout-quote', '/api/checkout/quote', actor, selection,
+            value => typeof value.grandTotal === 'string' && /^[1-9]\d*$/.test(value.grandTotal))
           await request('checkout-create', '/api/checkout', actor,
             { ...selection, addressId: actor.addressId, paymentMethod: 'card', locale: 'en' },
-            value => typeof value.orderId === 'string' && typeof value.paymentId === 'string' && value.paymentStatus === 'pending' && value.totalCents > 0)
+            value => typeof value.orderId === 'string' && typeof value.paymentId === 'string' && value.paymentStatus === 'pending' && value.totalCents === quote.grandTotal)
           checkoutSuccesses++
         } catch { /* HTTP/business failures are counted; attempt remains failed. */ }
       })
@@ -133,8 +140,14 @@ try {
     let catalogTurn = 0
     while (!interrupted && performance.now() < deadline) {
       try {
-        const detail = catalogTurn++ % 2 === 1
-        await request(detail ? 'catalog-detail' : 'catalog-list', detail ? `/api/products/${product.id}` : '/api/products?limit=20', actor)
+        const turn = catalogTurn++ % 3
+        if (turn === 0) {
+          await request('catalog-list', '/api/products?limit=20', actor, undefined, value => Array.isArray(value?.items) && value.items.length > 0)
+        } else if (turn === 1) {
+          await request('catalog-search', '/api/search/products?q=Load%20fixture&limit=20', actor, undefined, value => Array.isArray(value?.items) && value.items.length > 0)
+        } else {
+          await request('catalog-detail', `/api/products/${product.id}`, actor, undefined, value => value?.id === product.id)
+        }
       } catch { /* Continue collecting failures without silently dropping them. */ }
       await sleep(thinkMs)
     }
@@ -150,23 +163,27 @@ try {
   await prisma.$disconnect()
   const endpoints = Object.fromEntries(Object.entries(metrics).map(([name, metric]) => [name, {
     requests: metric.count, errors: metric.errors, errorRate: metric.errors / metric.count,
-    p95Ms: percentile(metric.durations, 0.95), statuses: metric.statuses, failureTypes: metric.failureTypes,
+    p95Ms: metric.latencyUs.percentile(95) / 1000, p99Ms: metric.latencyUs.percentile(99) / 1000,
+    statuses: metric.statuses, failureTypes: metric.failureTypes,
   }]))
   const all = Object.values(metrics)
   const requests = all.reduce((sum, metric) => sum + metric.count, 0)
   const errors = all.reduce((sum, metric) => sum + metric.errors, 0)
-  const p95Ms = percentile(all.flatMap(metric => metric.durations), 0.95)
+  const p95Ms = requests ? combinedLatencyUs.percentile(95) / 1000 : 0
+  const durationSeconds = workloadFinished ? (workloadFinished - workloadStarted) / 1000 : 0
   const completeDuration = workloadFinished > 0 && workloadFinished - workloadStarted >= minutes * 60000
   const pass = !fatal && !interrupted && completeDuration && requests > 0
     && checkoutSuccesses >= expectedCheckouts && errors / requests < errorLimit
     && checkoutAttempts > 0 && (checkoutAttempts - checkoutSuccesses) / checkoutAttempts < errorLimit
-    && p95Ms < p95LimitMs && Object.values(endpoints).every(metric => metric.p95Ms < p95LimitMs && metric.errorRate < errorLimit)
+    && p95Ms < p95LimitMs && ['catalog-list', 'catalog-search', 'catalog-detail'].every(name => endpoints[name]?.requests > 0)
+    && Object.entries(endpoints).every(([name, metric]) =>
+      metric.p95Ms < (name.startsWith('catalog-') ? catalogP95LimitMs : p95LimitMs) && metric.errorRate < errorLimit)
   const report = { startedAt, finishedAt: new Date().toISOString(), pass, fatal, interrupted, machine, fixture, catalogDataset,
     scope: 'Local HTTP catalog and authenticated pending checkout; no payment completion or external provider calls; unique fixtures retained in disposable database',
-    configured: { users, minutes, checkoutsPerMinute, thinkMs, timeoutMs, p95LimitMs, errorLimit,
+    configured: { users, minutes, checkoutsPerMinute, thinkMs, timeoutMs, p95LimitMs, catalogP95LimitMs, errorLimit,
       fetchConcurrencyLimit: process.versions.bun ? Number(process.env.BUN_CONFIG_MAX_HTTP_REQUESTS ?? 256) : null,
       clientIpModel: distinctClientIps ? 'synthetic distinct IP per user; target must enable TRUST_PROXY=true for this local harness' : 'shared connection IP; NAT rate limits apply' },
-    actualDurationSeconds: workloadFinished ? (workloadFinished - workloadStarted) / 1000 : 0,
+    actualDurationSeconds: durationSeconds, requestsPerSecond: durationSeconds ? requests / durationSeconds : 0,
     requests, errors, errorRate: requests ? errors / requests : null, p95Ms,
     checkoutAttempts, checkoutSuccesses, expectedCheckouts, endpoints }
   await mkdir(path.dirname(output), { recursive: true })
@@ -203,10 +220,12 @@ async function request(name: string, route: string, actor: Actor, body?: unknown
     throw error
   } finally {
     if (measuring) {
-      const metric = metrics[name] ??= { count: 0, errors: 0, durations: [], statuses: {}, failureTypes: {} }
+      const metric = metrics[name] ??= { count: 0, errors: 0, latencyUs: createHistogram(), statuses: {}, failureTypes: {} }
       metric.count++
       metric.errors += Number(!ok)
-      metric.durations.push(performance.now() - begin)
+      const elapsedUs = Math.max(1, Math.round((performance.now() - begin) * 1000))
+      metric.latencyUs.record(elapsedUs)
+      combinedLatencyUs.record(elapsedUs)
       metric.statuses[status] = (metric.statuses[status] ?? 0) + 1
       if (!ok) metric.failureTypes[failureType] = (metric.failureTypes[failureType] ?? 0) + 1
     }
@@ -218,5 +237,4 @@ function positive(name: string, fallback: number, integer = false) {
   if (!Number.isFinite(value) || value <= 0 || (integer && !Number.isInteger(value))) throw new Error(`${name} must be positive${integer ? ' integer' : ''}`)
   return value
 }
-function percentile(values: number[], quantile: number) { if (!values.length) return 0; const sorted = [...values].sort((a, b) => a - b); return sorted[Math.ceil(sorted.length * quantile) - 1]! }
 function sleep(ms: number) { return new Promise(resolve => setTimeout(resolve, ms)) }

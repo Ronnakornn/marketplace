@@ -318,8 +318,10 @@ LOAD_TEST_DATABASE_URL=postgresql://postgres@127.0.0.1:55439/marketplace_e2e_ext
 LOAD_TEST_DISTINCT_CLIENT_IPS=true
 ```
 
-Then `bun run test:load`. Defaults:100 users,10 checkouts/minute,30 minutes,
-1-second think time, p95 below1,000ms and error rate below1%. The distinct-IP
+Then `bun run test:load`. Defaults are 100 users, 10 checkouts per minute,
+30 minutes and one second between browse requests. The p95 budget is 300 ms
+for catalog list, search and detail, and 1,000 ms for cart and checkout. The
+error-rate budget is below 1%. The distinct-IP
 option requires the local target's `TRUST_PROXY=true`; it models separate users
 behind the test proxy. Default shared-IP mode intentionally exercises one-client
 rate limits. Never point this local-only harness at production.
@@ -331,8 +333,61 @@ The runner logs minute-level progress and writes machine metadata, endpoint
 latencies/errors and actual successful checkout counts. It fails on setup,
 interruption, insufficient duration/checkouts or threshold violations.
 
-Checkout uses real HTTP, database stock reservation and pending order creation.
+Each checkout submits items from two shops, validates the quoted minor-unit
+amount against the committed amount and creates a pending order over HTTP.
 The runner never follows payment links or submits a payment webhook. Unique
 fixtures remain in the disposable database. Provider collection/refund and
 staging capacity require separate evidence. Run heavy tests sequentially so
 browser/build/unit work does not contaminate load measurements.
+
+### Marketplace capacity
+
+Use an isolated staging deployment with release builds, production-equivalent
+PostgreSQL, Redis, Nginx, and representative catalog, order and review volumes.
+Save the commit, machine sizes, dataset counts, cache state and workload settings
+with each report. Place the generator on dedicated capacity when measuring a
+ceiling and watch its CPU, memory and sockets. The loopback runner can use a
+local staging ingress listener or an authorized tunnel to the staging ingress.
+
+Point k6 at that listener using `CAPACITY_PORT` and supply a comma-separated
+list of real terms in `CAPACITY_SEARCH_TERMS`. Run
+`k6 run scripts/catalog-capacity.k6.js` with `CAPACITY_USERS` set to 1000,
+3000, then 10000. Set `CAPACITY_SECONDS=1800` for the 30-minute acceptance
+run. Each browsing activity makes one list or search request and one detail
+request every 10 seconds. At 10,000 users that targets 2,000 HTTP requests per
+second. The runner requires at least 95% of scheduled product views to succeed
+and validates status and response content. To measure an ingress ceiling
+independent of response time, set `CAPACITY_ACTIVITIES_PER_SECOND=1000` for
+2,000 target requests per second. In that mode `CAPACITY_USERS` is the
+generator's preallocated virtual-user count and the run fails on dropped iterations.
+The loopback generator presents one client IP. For a single-generator ceiling
+run, set `RATE_LIMIT_MAX_REQUESTS` on isolated staging above the target requests
+per second multiplied by `RATE_LIMIT_WINDOW_SECONDS`. Record that setting with
+the run. Measure the standard limiter separately with realistic client IPs
+through the trusted ingress and keep HTTP 429s in the results.
+
+- Measure checkout at the expected peak orders per minute while browse traffic
+  is running. Use dedicated fixture buyers and a sandbox provider on staging
+  for payment acceptance, including delivery of the same webhook twice.
+  The default Compose deployment sets `PAYMENT_PROVIDER=disabled`. An isolated
+  staging override must configure the sandbox before payment acceptance.
+- Run `CHECKOUT_BURST_TEST=true` with the disposable
+  `COMMERCE_TEST_DATABASE_URL` and
+  `bun run test server/modules/checkout/checkout-concurrency.integration.test.ts`
+  to exercise 1,000 contenders for 100 units. `CHECKOUT_BUSY` is a retryable
+  pre-transaction rejection. Track it as a failed request in the capacity run.
+- Compare warm and cold cache runs. Capture Redis keyspace hits and misses,
+  PostgreSQL connection utilization and lock waits, and Next.js, API and worker
+  CPU and memory. Sample `pg_stat_activity` during hot-SKU contention. Rank
+  statements by total execution time with `pg_stat_statements` and inspect
+  candidate reads with `EXPLAIN (ANALYZE, BUFFERS)` on staging.
+- Measure mobile product pages through staging ingress, including LCP and image
+  transfer size. Configure the existing `NEXT_PUBLIC_CDN_URL` or
+  `NEXT_PUBLIC_ASSET_BASE_URL` at build time when testing a CDN. Verify public
+  image cache headers from the CDN and test a
+  product image update. Keep authenticated and private asset responses out of
+  shared caching.
+- When scaling Next.js or the API, repeat the same workload and keep aggregate
+  connection limits for API replicas, workers and other clients below PostgreSQL's
+  usable limit. Watch backlog, expiry and webhook processing alongside HTTP p95,
+  p99 and error rate. Repeat the final run and verify stock and order counts.
