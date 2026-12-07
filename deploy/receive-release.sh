@@ -10,7 +10,7 @@ shared=/var/www/marketplace
 current=/var/www/marketplace-current
 mkdir -p "$base/.incoming" "$base/backups"
 exec 9>"$base/.deploy.lock"
-flock -w 900 9
+flock -w 900 9 || { echo 'Could not acquire deployment lock' >&2; exit 1; }
 incoming=$(mktemp "$base/.incoming/release.XXXXXX")
 stage=$(mktemp -d "$base/.incoming/stage.XXXXXX")
 activated=false
@@ -34,7 +34,8 @@ cleanup() {
 }
 trap cleanup EXIT
 cat > "$incoming"
-printf '%s  %s\n' "$digest" "$incoming" | sha256sum --check --status
+printf '%s  %s\n' "$digest" "$incoming" | sha256sum --check --status ||
+  { echo 'Received archive failed SHA-256 verification' >&2; exit 1; }
 python3 - "$incoming" "$stage" <<'PY'
 import pathlib, posixpath, sys, tarfile
 allowed = {'release-manifest.json','package.json','bun.lock','node_modules','.next','app','server','scripts','generated','prisma','prisma.config.ts','next.config.mjs','tsconfig.json','messages','public','deploy','next-env.d.ts','postcss.config.mjs','proxy.ts'}
@@ -57,9 +58,13 @@ cd "$stage"
 for required in .next/BUILD_ID node_modules/.bin/prisma node_modules/.bin/next generated/client/client.ts server/index.ts scripts/db-backup.ts deploy/ecosystem.release.config.cjs prisma/schema.prisma; do
   test -s "$required" || { echo "Incomplete artifact: $required" >&2; exit 1; }
 done
-[[ $(bun --version) == 1.4.5 && $(uname -sm) == 'Linux x86_64' ]] || exit 1
+bun_version=$(bun --version) || { echo 'Could not determine Bun version' >&2; exit 1; }
+[[ $bun_version == 1.4.5 ]] || { echo "Bun 1.4.5 required; found $bun_version" >&2; exit 1; }
+host_platform=$(uname -sm)
+[[ $host_platform == 'Linux x86_64' ]] || { echo "Linux x86_64 required; found $host_platform" >&2; exit 1; }
 source /etc/os-release
-[[ $ID == ubuntu && $VERSION_ID == 24.04 ]] || exit 1
+[[ ${ID:-} == ubuntu && ${VERSION_ID:-} == 24.04 ]] ||
+  { echo "Ubuntu 24.04 required; found ${ID:-unknown} ${VERSION_ID:-unknown}" >&2; exit 1; }
 REVISION="$revision" SHARED="$shared" bun -e '
 const fs=require("node:fs"); const dotenv=require("dotenv");
 const manifest=JSON.parse(fs.readFileSync("release-manifest.json","utf8"));

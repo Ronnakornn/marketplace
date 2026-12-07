@@ -103,6 +103,8 @@ elif sys.argv[1]=='start':
             assert (release / '.data').resolve() == shared / '.data'
         else:
             assert result.returncode != 0 and not activated, (case, result.stdout, result.stderr)
+            if case == 'checksum':
+                assert b'Received archive failed SHA-256 verification' in result.stderr
             if case in ['activation', 'readiness']:
                 assert current.resolve() == shared
                 assert 'previous.config.cjs' in (root / 'pm2.log').read_text()
