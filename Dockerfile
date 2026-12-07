@@ -1,4 +1,4 @@
-FROM oven/bun:1.3.14 AS base
+FROM oven/bun:1.4.5 AS base
 WORKDIR /app
 
 FROM base AS deps
@@ -24,7 +24,7 @@ FROM deps AS migration
 COPY prisma ./prisma
 COPY prisma.config.ts ./
 ENV NODE_ENV=production
-CMD ["bun", "x", "prisma", "migrate", "deploy"]
+CMD ["bun", "x", "--bun", "prisma", "migrate", "deploy"]
 
 FROM base AS production
 COPY --from=build /app/package.json /app/bun.lock ./

@@ -75,7 +75,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for detailed architecture docum
 
 ### Prerequisites
 
-- [Bun](https://bun.sh/) v1.3+
+- [Bun](https://bun.sh/) v1.4.5, used to install dependencies and run Next.js and Elysia
 
 ### 1. Clone and Install
 

@@ -8,6 +8,7 @@ class VisibilityObserver implements IntersectionObserver {
   static instances: VisibilityObserver[] = [];
   readonly root = null;
   readonly rootMargin = "0px";
+  readonly scrollMargin = "0px";
   readonly thresholds = [0];
   readonly elements = new Set<Element>();
   constructor(private readonly callback: IntersectionObserverCallback) {

@@ -1,5 +1,5 @@
 import { Elysia } from "elysia";
-import { swagger } from "@elysiajs/swagger";
+import { openapi } from "@elysiajs/openapi";
 import { authPlugin } from "#server/modules/auth";
 import { createPhoneOtpRoutes } from "#server/modules/auth";
 import { createContainer } from "#server/context/app-context";
@@ -75,7 +75,7 @@ const baseApp = new Elysia()
   .use(createSecurityPlugin(container.appContext, getSecurityConfigFromEnv(), isChatParserError, getChatRequestBodyLimit))
 
   // --- Swagger/OpenAPI documentation ---
-  .use(isOpenApiEnabled ? swagger({
+  .use(isOpenApiEnabled ? openapi({
     path: "/swagger",
     specPath: "/swagger/json",
     provider: "swagger-ui",

@@ -23,8 +23,8 @@ const apiCommand = useProductionServers
   ? `cross-env NODE_ENV=production API_PORT=${apiPort} BETTER_AUTH_TRUSTED_ORIGINS=${frontendUrl} bun run server/index.ts`
   : `cross-env NODE_ENV=development API_PORT=${apiPort} RATE_LIMIT_ENABLED=false BETTER_AUTH_TRUSTED_ORIGINS=${frontendUrl} bun run server/index.ts`;
 const frontendCommand = useProductionServers
-  ? `cross-env NODE_ENV=production NEXT_DIST_DIR=${nextDistDir} API_BASE_URL=${apiUrl} next start --port ${frontendPort}`
-  : `cross-env NODE_ENV=development NEXT_DIST_DIR=${nextDistDir} NEXT_ALLOWED_DEV_ORIGINS=${frontendHostname} API_BASE_URL=${apiUrl} next dev --port ${frontendPort}`;
+  ? `bun --bun cross-env NODE_ENV=production NEXT_DIST_DIR=${nextDistDir} API_BASE_URL=${apiUrl} next start --port ${frontendPort}`
+  : `bun --bun cross-env NODE_ENV=development NEXT_DIST_DIR=${nextDistDir} NEXT_ALLOWED_DEV_ORIGINS=${frontendHostname} API_BASE_URL=${apiUrl} next dev --port ${frontendPort}`;
 
 export default defineConfig({
   testDir: "./e2e",

@@ -47,7 +47,8 @@
         "name": "next"
       }
     ],
-    "incremental": true,
+    // TypeScript 7's incremental checker reports TS2589 without a source location.
+    "incremental": false,
     /* Linting */
     "skipLibCheck": true,
     "strict": true,

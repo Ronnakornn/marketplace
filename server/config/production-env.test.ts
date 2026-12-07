@@ -141,13 +141,13 @@ describe('production environment', () => {
     expect(() => validateProductionRuntimeEnv(productionEnv({ TRUST_PROXY: 'false' }))).toThrow(/TRUST_PROXY/)
   })
 
-  it('pins local development scripts to development mode', () => {
+  it('runs local development servers in development mode on Bun', () => {
     const packageJson = JSON.parse(
       readFileSync(new URL('../../package.json', import.meta.url), 'utf8'),
     ) as { scripts: Record<string, string> }
 
-    expect(packageJson.scripts['dev:frontend']).toMatch(/^cross-env NODE_ENV=development /)
-    expect(packageJson.scripts['dev:server']).toMatch(/^cross-env NODE_ENV=development /)
+    expect(packageJson.scripts['dev:frontend']).toMatch(/^bun --bun cross-env NODE_ENV=development next dev /)
+    expect(packageJson.scripts['dev:server']).toMatch(/^bun --bun cross-env NODE_ENV=development bun run /)
   })
 
   it('requires push secrets only when push is enabled', () => {

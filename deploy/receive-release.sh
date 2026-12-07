@@ -57,7 +57,7 @@ cd "$stage"
 for required in .next/BUILD_ID node_modules/.bin/prisma node_modules/.bin/next generated/client/client.ts server/index.ts scripts/db-backup.ts deploy/ecosystem.release.config.cjs prisma/schema.prisma; do
   test -s "$required" || { echo "Incomplete artifact: $required" >&2; exit 1; }
 done
-[[ $(bun --version) == 1.3.14 && $(uname -sm) == 'Linux x86_64' ]] || exit 1
+[[ $(bun --version) == 1.4.5 && $(uname -sm) == 'Linux x86_64' ]] || exit 1
 source /etc/os-release
 [[ $ID == ubuntu && $VERSION_ID == 24.04 ]] || exit 1
 REVISION="$revision" SHARED="$shared" bun -e '

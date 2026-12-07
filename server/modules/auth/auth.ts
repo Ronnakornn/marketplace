@@ -152,10 +152,8 @@ export const auth = betterAuth({
       : undefined,
     database: {
       generateId: "uuid",
+      joins: true,
     },
-  },
-  experimental: {
-    joins: true,
   },
   secret: process.env.BETTER_AUTH_SECRET ?? "dev-secret-change-in-production",
   baseURL: process.env.BETTER_AUTH_URL ?? "http://localhost:3000",

@@ -7,13 +7,14 @@ import { BuyerTopBar } from "#/components/BuyerShell";
 import { Badge } from "#/components/ui/badge";
 import { fetchOrderTracking } from "#/features/buyer/api";
 import { useFormatters, useTranslations } from "#/i18n/client";
+import { order as englishOrder } from "../../../../messages/en.json";
 import { formatOrderStatus } from "../order-status";
 
 const systemTimelineLabels = [
-  { status: "pending_pack", label: "Seller is preparing your order", key: "order.trackingEvents.preparing" },
-  { status: "packed", label: "Seller packed your order", key: "order.trackingEvents.packed" },
-  { status: "shipped", label: "Your parcel has been shipped", key: "order.trackingEvents.shipped" },
-  { status: "delivered", label: "Delivered", key: "order.trackingEvents.delivered" },
+  { status: "pending_pack", label: englishOrder.trackingEvents.preparing, key: "order.trackingEvents.preparing" },
+  { status: "packed", label: englishOrder.trackingEvents.packed, key: "order.trackingEvents.packed" },
+  { status: "shipped", label: englishOrder.trackingEvents.shipped, key: "order.trackingEvents.shipped" },
+  { status: "delivered", label: englishOrder.trackingEvents.delivered, key: "order.trackingEvents.delivered" },
 ] as const;
 
 export function OrderTrackingPage({ orderId }: { orderId: string }) {

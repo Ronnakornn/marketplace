@@ -2,13 +2,13 @@
 
 ## CI archives on the existing two-process PM2 host
 
-`.github/workflows/deploy-production.yml` builds on Ubuntu 24.04 x86_64 with Bun 1.3.14 and Node 24. It runs Prisma generation, the full TypeScript check, unit tests and the Next.js build with a 6 GiB Node heap. The server receives the finished runtime tree, including Linux native dependencies and the Prisma migration CLI. It never builds, installs dependencies or generates code during deployment.
+`.github/workflows/deploy-production.yml` builds on Ubuntu 24.04 x86_64 with Bun 1.4.5 and Node 24. It runs Prisma generation, the full TypeScript check, unit tests and the Next.js build under Bun. The server receives the finished runtime tree, including Linux native dependencies and the Prisma migration CLI. It never builds, installs dependencies or generates code during deployment.
 
 Set repository variable `PUBLIC_BUILD_ENV_JSON` to a JSON object containing the production `NEXT_PUBLIC_*` values and build settings `API_BASE_URL`, `ALLOW_INSECURE_HTTP` and `S3_PUBLIC_BASE_URL` when configured. These values are public and are recorded in the release manifest. Do not put secrets in this variable. The receiver compares them with the shared environment before applying migrations. Environment files, uploaded files and Next.js cache are excluded from the archive.
 
 Set repository variables `DEPLOY_HOST`, `DEPLOY_USER` and `DEPLOY_PORT`, and secrets `DEPLOY_SSH_KEY` and `DEPLOY_KNOWN_HOSTS`. Pin the independently verified SSH host key. Configure the dedicated deploy public key in the host's `authorized_keys` with `restrict,command="/usr/local/sbin/marketplace-ci-deploy"`. Install the reviewed receiver as that root-owned executable with mode 700. The key can invoke only `deploy <commit> <sha256>` and streams the archive through SSH stdin.
 
-The receiver requires Bash, Python 3.12, `flock`, `curl`, PostgreSQL client tools, Bun 1.3.14, Node 24 and PM2. Existing online processes must be named `marketplace-web` and `marketplace-api`. Their snapshot is captured before changes. The release keeps exactly those two processes on ports 3000 and 3001. It does not add a worker.
+The receiver requires Bash, Python 3.12, `flock`, `curl`, PostgreSQL client tools, Bun 1.4.5, Node 24 and PM2. Before deploying the first Bun 1.4.5 artifact, update Bun on the PM2 host and install the matching receiver. Existing online processes must be named `marketplace-web` and `marketplace-api`. Their snapshot is captured before changes. The release keeps exactly those two processes on ports 3000 and 3001. It does not add a worker.
 
 Shared runtime files remain under `/var/www/marketplace`. Releases link its `.env`, optional `.env.local`, `public/uploads` and `.data`. Keep `LOCAL_UPLOAD_DIR=/var/www/marketplace/public`. Release directories live under `/var/www/marketplace-releases/<commit>` and `/var/www/marketplace-current` points to the active release. Existing Nginx upload aliases can continue using the shared upload path.
 

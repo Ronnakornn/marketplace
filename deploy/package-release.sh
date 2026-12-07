@@ -6,7 +6,7 @@ revision=${GITHUB_SHA:-$(git rev-parse HEAD)}
 [[ $(uname -sm) == 'Linux x86_64' ]] || { echo 'Build on Ubuntu 24.04 x86_64' >&2; exit 1; }
 source /etc/os-release
 [[ $ID == ubuntu && $VERSION_ID == 24.04 ]] || exit 1
-[[ $(bun --version) == 1.3.14 ]] || exit 1
+[[ $(bun --version) == 1.4.5 ]] || exit 1
 test -s .next/BUILD_ID
 GITHUB_SHA="$revision" bun -e '
 const env = JSON.parse(process.env.PUBLIC_BUILD_ENV_JSON || "{}");

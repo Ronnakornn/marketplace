@@ -43,7 +43,7 @@ def run_case(case, extra_path=None):
         dotenv.mkdir()
         (dotenv / 'index.js').write_text('exports.parse=b=>Object.fromEntries(b.toString().trim().split("\\n").map(l=>l.split(/=(.*)/s).slice(0,2)))')
         (fixture / 'release-manifest.json').write_text(json.dumps({
-            'revision': REVISION, 'platform': 'ubuntu-24.04-x86_64', 'bun': '1.3.14',
+            'revision': REVISION, 'platform': 'ubuntu-24.04-x86_64', 'bun': '1.4.5',
             'publicBuildEnv': {'NEXT_PUBLIC_APP_URL': 'https://example.test', 'API_BASE_URL': 'http://127.0.0.1:3001'},
         }))
         archive_path = root / 'release.tar.gz'
