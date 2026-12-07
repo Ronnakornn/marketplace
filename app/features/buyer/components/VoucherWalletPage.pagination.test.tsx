@@ -1,6 +1,6 @@
 /** @vitest-environment jsdom */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { VoucherWalletPage } from './VoucherWalletPage'
 
@@ -25,7 +25,7 @@ describe('voucher history pagination', () => {
     renderPage()
     await screen.findByText('coupon-1 title')
     expect(fetchPage).toHaveBeenCalledTimes(1)
-    fireEvent.click(screen.getByRole('button', { name: 'common.next' }))
+    fireEvent.click(screen.getByRole('button', { name: 'common.loadMore' }))
     await screen.findByText('coupon-21 title')
     expect(screen.getByText('coupon-1 title')).toBeTruthy()
     expect(fetchPage).toHaveBeenLastCalledWith({ locale: 'en', page: 2, limit: 20 })
@@ -34,7 +34,7 @@ describe('voucher history pagination', () => {
     fetchPage.mockResolvedValueOnce(page(1, [coupon('coupon-1')])).mockRejectedValueOnce(new Error('Page failed'))
     renderPage()
     await screen.findByText('coupon-1 title')
-    fireEvent.click(screen.getByRole('button', { name: 'common.next' }))
+    fireEvent.click(screen.getByRole('button', { name: 'common.loadMore' }))
     await screen.findByText('Page failed')
     expect(screen.getByText('coupon-1 title')).toBeTruthy()
   })
@@ -48,4 +48,18 @@ describe('voucher history pagination', () => {
     await waitFor(() => expect(claim).toHaveBeenCalledWith('coupon-1', 'en'))
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['buyer-coupons'] })
   })
+  it('identifies the pending claim and announces a recoverable failure', async () => {
+    fetchPage.mockResolvedValue(page(1, [coupon('coupon-1'), coupon('coupon-2')]))
+    let rejectClaim: (error: Error) => void = () => undefined
+    claim.mockImplementationOnce(() => new Promise((_resolve, reject) => { rejectClaim = reject }))
+    renderPage()
+    await screen.findByText('coupon-1 title')
+    fireEvent.click(screen.getAllByRole('button', { name: 'buyer.claimVoucher' })[0]!)
+    await screen.findByRole('button', { name: 'common.loading' })
+    expect(screen.getByRole('button', { name: 'buyer.claimVoucher' }).hasAttribute('disabled')).toBe(true)
+    await act(async () => { rejectClaim(new Error('Please try again')) })
+    expect(await screen.findByRole('alert')).toHaveProperty('textContent', 'Please try again')
+    expect(screen.getAllByRole('button', { name: 'buyer.claimVoucher' }).every(button => !button.hasAttribute('disabled'))).toBe(true)
+  })
+
 })

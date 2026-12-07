@@ -82,7 +82,7 @@ describe("Auth v1 forms", () => {
     fireEvent.change(screen.getByLabelText("New password"), { target: { value: "new-password" } });
     fireEvent.click(screen.getByRole("button", { name: "Save new password" }));
 
-    await waitFor(() => expect(push).toHaveBeenCalledWith("/login"));
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/en/login"));
     expect(completePasswordReset).toHaveBeenCalledWith({
       email: "user@example.com",
       otp: "456789",
@@ -141,3 +141,5 @@ describe("Auth form hydration", () => {
     }
   });
 });
+
+vi.mock("#/i18n/navigation", () => ({ useLocalePath: () => (path: string) => `/en${path}` }))

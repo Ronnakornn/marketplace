@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ReturnRequestPage } from "./ReturnRequestPage";
+import { OrderReviewPage } from "./OrderReviewPage";
 import { OrderDetailPage } from "#/features/order/components/OrderDetailPage";
 import { createReturnRequest, fetchOrder, type BuyerOrder } from "#/features/buyer/api";
 import { formatMinorCurrency, type MinorUnitValue } from "#/lib/money";
@@ -17,7 +18,7 @@ vi.mock("#/features/chat", () => ({ createChatRoom: vi.fn() }));
 vi.mock("#/i18n/client", () => ({ useTranslations: () => (key: string) => key, useFormatters: () => ({ date: () => "Oct 4" }) }));
 vi.mock("#/i18n/navigation", () => ({ useLocalePath: () => (path: string) => `/en${path}` }));
 vi.mock("#/features/buyer/upload-helper", () => ({ uploadBuyerImage: vi.fn() }));
-vi.mock("#/features/buyer/api", () => ({ fetchOrder: vi.fn(), createReturnRequest: vi.fn(), cancelOrder: vi.fn(), formatMoney: (value: MinorUnitValue, currency: string) => formatMinorCurrency(value, "en-US", currency) }));
+vi.mock("#/features/buyer/api", () => ({ fetchBuyerReturns: vi.fn().mockResolvedValue({ data: [], meta: {} }), fetchOrder: vi.fn(), createReturnRequest: vi.fn(), createReview: vi.fn(), cancelOrder: vi.fn(), formatMoney: (value: MinorUnitValue, currency: string) => formatMinorCurrency(value, "en-US", currency) }));
 
 function order(): BuyerOrder {
   return { id: "order-1", orderNo: "ORD-1", status: "DELIVERED", paymentStatus: "SUCCEEDED", totalCents: "101", currency: "THB", createdAt: "2026-10-04T00:00:00Z",
@@ -38,6 +39,7 @@ describe("partial return admission UI", () => {
     vi.mocked(fetchOrder).mockResolvedValue(data);
     mount(<ReturnRequestPage orderId="order-1" />);
     await screen.findByText("buyer.noItemsEligibleForReturn");
+    expect(screen.getByRole("heading", { level: 1, name: "buyer.requestReturnRefund" })).toBeTruthy();
     expect(screen.queryByRole("spinbutton")).toBeNull();
     expect(screen.getByRole("button", { name: "buyer.submitRequest" })).toHaveProperty("disabled", true);
   });
@@ -84,6 +86,17 @@ describe("partial return admission UI", () => {
   });
 });
 
+it("keeps the review page identifiable and submission disabled before delivery", async () => {
+  const data = order();
+  data.status = "SHIPPED";
+  data.items[0]!.fulfillmentStatus = "SHIPPED";
+  vi.mocked(fetchOrder).mockResolvedValue(data);
+  mount(<OrderReviewPage orderId="order-1" />);
+  await screen.findByText("buyer.noItemsReadyForReview");
+  expect(screen.getByRole("heading", { level: 1, name: "buyer.reviewDeliveredItem" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "buyer.submitReview" })).toHaveProperty("disabled", true);
+});
+
 describe("original order tax receipt", () => {
   it("shows included and reported tax while retaining the exact original total", async () => {
     mount(<OrderDetailPage orderId="order-1" />);
@@ -95,4 +108,18 @@ describe("original order tax receipt", () => {
     expect(screen.getAllByText(/1\.01/)).toHaveLength(2);
     expect(screen.queryByText(/1\.08/)).toBeNull();
   });
+});
+
+it("shows a success destination after the submitted item loses eligibility", async () => {
+  const updated = order();
+  updated.items[0]!.hasActiveReturn = true;
+  vi.mocked(fetchOrder).mockResolvedValueOnce(order()).mockResolvedValue(updated);
+  mount(<ReturnRequestPage orderId="order-1" />);
+  await screen.findByRole("spinbutton");
+  fireEvent.click(screen.getByRole("button", { name: "buyer.submitRequest" }));
+  await screen.findByRole("heading", { name: "buyer.returnSubmitted" });
+  expect(screen.getByText("buyer.returnAwaitingSeller")).toBeTruthy();
+  expect(screen.getByRole("link", { name: "buyer.viewReturnProgress" }).getAttribute("href")).toBe("/en/orders/order-1");
+  expect(screen.queryByText("buyer.noItemsEligibleForReturn")).toBeNull();
+  expect(screen.queryByRole("button", { name: "buyer.submitRequest" })).toBeNull();
 });

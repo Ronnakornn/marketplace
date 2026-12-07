@@ -1,5 +1,6 @@
 /** @vitest-environment jsdom */
 import type { ReactNode } from "react";
+import { EdenFetchError } from "@elysiajs/eden";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { PrepareCancellationRefund, RefundSettlementActions } from "./AdminSettlementRefundActions";
@@ -7,12 +8,13 @@ import { PrepareCancellationRefund, RefundSettlementActions } from "./AdminSettl
 const { prepare, updatePlan, updateStatus } = vi.hoisted(() => ({ prepare: vi.fn(), updatePlan: vi.fn(), updateStatus: vi.fn() }));
 let planData: { amount: string; payment: { currency: string } } | undefined;
 let planError: unknown;
+let statusError: unknown;
 vi.mock("#/i18n/client", () => ({ useTranslations: () => (key: string) => key === "admin.refunds.planUpdatedReview" ? "Review the new total {amount}" : key }));
 vi.mock("#/components/ui/button", () => ({ Button: ({ children, ...props }: React.ButtonHTMLAttributes<HTMLButtonElement> & { children: ReactNode }) => <button {...props}>{children}</button> }));
 vi.mock("../hooks/useAdminOperations", () => ({
   usePrepareCancellationRefund: () => ({ mutate: prepare, isPending: false, error: planError }),
   useUpdateRefundPlan: () => ({ mutate: updatePlan, isPending: false, data: planData, error: planError }),
-  useUpdateRefundStatus: () => ({ mutate: updateStatus, mutateAsync: updateStatus, isPending: false }),
+  useUpdateRefundStatus: () => ({ mutate: updateStatus, mutateAsync: updateStatus, isPending: false, error: statusError }),
 }));
 vi.mock("#/components/ui/select", () => ({
   Select: ({ disabled, onValueChange, children }: { disabled?: boolean; onValueChange: (value: string) => void; children: ReactNode }) => <select aria-label="Refund status" disabled={disabled} onChange={(event) => onValueChange(event.target.value)} defaultValue=""><option value="" />{children}</select>,
@@ -40,7 +42,7 @@ function refund(): Parameters<typeof RefundSettlementActions>[0]["refund"] {
     itemAllocations: [{ orderItemId: "item-1", quantity: 2, remainingQuantity: 3, cashMerchandise: "8300", buyerTaxRefund: "0", platformCouponReversal: "0", platformCouponTaxReversal: "0", coinFundingReversal: "0", coinTaxReversal: "0" }],
     shopAllocations: [{ shopOrderId: "shop-order-1", shippingCause: "NONE", buyerShippingRefund: "0", buyerShippingTaxRefund: "0", platformShippingReversal: "0", platformShippingTaxReversal: "0" }] };
 }
-beforeEach(() => { planData = undefined; planError = undefined; vi.clearAllMocks(); });
+beforeEach(() => { planData = undefined; planError = undefined; statusError = undefined; vi.clearAllMocks(); });
 afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
 describe("settlement refund review controls", () => {
@@ -142,6 +144,25 @@ describe("settlement refund review controls", () => {
   it("retains the original status choices without adding transitions", () => {
     render(<RefundSettlementActions refund={refund()} />);
     expect(screen.getAllByRole("option").map((option) => option.getAttribute("value"))).toEqual(["", "PROCESSING", "SUCCESS", "FAILED"]);
+  });
+
+  it("explains the second-administrator requirement in the dialog and inline after an Eden rejection", async () => {
+    const error = new EdenFetchError(409, { error: { code: "INVALID_STATUS_TRANSITION", message: "Refund must be completed by a different administrator" } });
+    expect(error.message).toBe("[object Object]");
+    updateStatus.mockRejectedValueOnce(error);
+    const data = { ...refund(), status: "PROCESSING" as const };
+    const view = render(<RefundSettlementActions refund={data} />);
+    chooseStatus("SUCCESS");
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "BANK-REFUND-1" } });
+    fireEvent.click(screen.getByRole("button", { name: "admin.financialAction.updateRefundStatus" }));
+    expect((await screen.findByRole("alert")).textContent).toBe("admin.refunds.secondAdminRequired");
+    expect(screen.getByRole("textbox")).toHaveProperty("value", "BANK-REFUND-1");
+    statusError = error;
+    view.rerender(<RefundSettlementActions refund={data} />);
+    fireEvent.click(screen.getByRole("button", { name: "admin.common.cancel" }));
+    expect(screen.getByRole("alert").textContent).toBe("admin.refunds.secondAdminRequired");
+    expect(screen.queryByText("[object Object]")).toBeNull();
+    expect(updateStatus).toHaveBeenCalledTimes(1);
   });
 
   it("shows the server conflict and retains the review gate after a failed plan edit", () => {

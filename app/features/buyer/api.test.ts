@@ -117,6 +117,22 @@ describe("fetchCart", () => {
 
 
 describe("order return and tax projections", () => {
+  it("uses grouped shop snapshots for items and shipments while preserving explicit names", async () => {
+    apiMocks.requestApi.mockResolvedValue({
+      id: "order-1", totalCents: "300",
+      shops: [{ shopId: "shop-1", shopName: "Urban Thread" }, { shopId: "shop-2", shopName: "Gadget Harbor" }],
+      items: [
+        { id: "item-1", shopId: "shop-1", lineTotal: "100" },
+        { id: "item-2", shopId: "shop-2", lineTotal: "100" },
+        { id: "item-3", shopId: "shop-1", shopName: "Original item shop", lineTotal: "100" },
+      ],
+      shipments: [{ id: "shipment-1", shopId: "shop-1" }, { id: "shipment-2", shopId: "shop-2", shopName: "Original shipment shop" }],
+    });
+    const order = await fetchOrder("order-1");
+    expect(order.items.map((item) => item.shopName)).toEqual(["Urban Thread", "Gadget Harbor", "Original item shop"]);
+    expect(order.shipments.map((shipment) => shipment.shopName)).toEqual(["Urban Thread", "Original shipment shop"]);
+  });
+
   it("retains server return capacity and exact original tax components", async () => {
     apiMocks.requestApi.mockResolvedValue({ id: "order-1", totalCents: "101", currency: "THB",
       totals: { taxTotal: "0", includedTaxTotal: "7", reportedTaxTotal: "7" },

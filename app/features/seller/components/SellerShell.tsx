@@ -218,10 +218,10 @@ function SellerWorkspace({ activeShop, activeShops, children, user }: SellerShel
         <header className="sticky top-0 z-30 flex min-h-16 items-center justify-between gap-3 border-b border-slate-200 bg-white/95 px-4 backdrop-blur md:px-8">
           <div className="flex min-w-0 items-center gap-3">
             <SidebarTrigger aria-label={t("seller.nav.toggleSidebar")} className="size-9 shrink-0 rounded-lg text-slate-500 hover:bg-slate-100" />
-            <nav aria-label={t("seller.ui.breadcrumb")} className="flex min-w-0 items-center gap-2 text-sm">
+            <nav aria-label={t("seller.ui.breadcrumb")} className="flex min-w-0 flex-col items-start gap-0.5 text-sm sm:flex-row sm:items-center sm:gap-2">
               <span className="max-w-44 truncate font-medium text-slate-700">{selectedShop?.name ?? t("seller.ui.workspace")}</span>
               <ChevronRightIcon aria-hidden="true" className="hidden size-3.5 shrink-0 text-slate-300 sm:block" />
-              <span className="hidden truncate text-slate-500 sm:inline">{currentNavigation ? t(currentNavigation.labelKey) : t("seller.ui.workspace")}</span>
+              <span className="max-w-full truncate text-xs text-slate-500 sm:text-sm">{currentNavigation ? t(currentNavigation.labelKey) : t("seller.ui.workspace")}</span>
             </nav>
           </div>
           <div className="flex shrink-0 items-center gap-2">

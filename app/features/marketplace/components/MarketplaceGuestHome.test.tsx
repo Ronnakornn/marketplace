@@ -64,6 +64,17 @@ const home = {
 afterEach(cleanup);
 
 describe("MarketplaceGuestHome performance", () => {
+  it("keeps guest search and the five primary destinations available without authentication", () => {
+    const { container } = render(<MarketplaceGuestHome initialHome={home} locale="th" />);
+    expect(screen.getByRole("search", { name: "nav.search" }).getAttribute("action")).toBe("/th/search");
+    expect(screen.getByRole("searchbox", { name: "nav.search" }).getAttribute("name")).toBe("q");
+    expect(screen.getByRole("button", { name: "nav.search" }).getAttribute("type")).toBe("submit");
+    const mobileNavigation = container.querySelector("main + nav");
+    expect([...mobileNavigation!.querySelectorAll("a")].map((link) => link.getAttribute("href"))).toEqual(["/th", "/th/search", "/th/deals", "/th/orders", "/th/profile"]);
+    expect(mobileNavigation?.querySelector('[aria-current="page"]')?.getAttribute("href")).toBe("/th");
+    expect(container.querySelector('header a[href="/th/cart"]')).not.toBeNull();
+  });
+
   it("shows login without signup or a duplicate marketplace title in the guest header", () => {
     const { container } = render(<MarketplaceGuestHome initialHome={home} locale="th" />);
     const header = container.querySelector("header");

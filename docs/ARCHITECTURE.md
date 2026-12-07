@@ -160,6 +160,13 @@ predicates. Both keep their existing search/product invalidation namespaces and
 lossless money codec. A failed facet query returns its existing empty fallback
 without storing that fallback in the shared facet cache.
 
+Keyword search facets materialize matching products once and reuse that set for
+category/brand counts and active-variant price/currency. Price bounds remain
+bigint. If category or brand counts tie within the first 21 groups, only that
+dimension uses the original Prisma grouping and label lookup to preserve its
+existing ordering and top-20 membership. The cutoff still precedes inactive
+label removal. Searches without a keyword retain the existing Prisma path.
+
 Product metadata and page rendering share a request-scoped React.cache loader
 of the Eden-inferred public detail and aggregate rating summary. The detail page
 receives these as TanStack Query initial data, so dependent reads can start with
@@ -189,6 +196,10 @@ pending-read generation checks, and inventory invalidation batching remain in pl
 Each logical invalidation groups its patterns into one cursor traversal and filters
 matching keys before bounded deletion. Single-pattern calls retain Redis glob
 semantics; grouped generated patterns use literal key segments and `*` wildcards.
+SCAN uses a 500-entry work hint to limit concurrent GET waits on the shared Redis
+connection. DEL commands remain bounded to 200 keys independently of the hint,
+since Redis may return larger pages.
+Invalidation still traverses the database keyspace; the hint does not provide an index.
 
 For newest/relevance search without rating or best-seller filtering, PostgreSQL
 selects the product page before computing review, sales and variant metrics.

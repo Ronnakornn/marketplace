@@ -9,6 +9,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { SellerProductCreatePage, SellerProductEditPage, SellerProductsPage } from "./SellerProductPages";
 import { useSellerProducts } from "../hooks/useSellerManage";
 
+vi.mock("#/lib/query-session", () => ({ useQuerySessionUserId: () => "seller-1" }));
+
 const refetch = vi.fn();
 const push = vi.fn();
 const createMutate = vi.fn();
@@ -166,9 +168,11 @@ vi.mock("sonner", () => ({
 
 vi.mock("#/i18n/client", async () => {
   const { default: messages } = await import("../../../../messages/en.json");
+  const { default: thaiMessages } = await import("../../../../messages/th.json");
   return {
     useLocale: () => sellerLocale,
     useTranslations: () => (key: string) => {
+      if (key === "seller.editor.untitledDraft" && sellerLocale === "th") return thaiMessages.seller.editor.untitledDraft;
       const value = key.split(".").reduce<unknown>((current, part) => {
         if (!current || typeof current !== "object") return undefined;
         return (current as Record<string, unknown>)[part];
@@ -258,7 +262,7 @@ vi.mock("../hooks/useSellerManage", () => ({
     isLoading: false,
   })),
   useSellerBrands: vi.fn(() => ({ data: [{ id: "brand_1", name: "Acme", slug: "acme", code: "ACME", isActive: true }], isLoading: false })),
-  useCreateSellerProduct: vi.fn(() => ({ mutate: createMutate, isPending: false })),
+  useCreateSellerProduct: vi.fn(() => ({ mutate: createMutate, mutateAsync: (input: unknown) => new Promise((resolve, reject) => createMutate(input, { onSuccess: resolve, onError: reject })), isPending: false })),
   useUpdateSellerProduct: vi.fn(() => ({ mutate: updateMutate, isPending: false })),
   useArchiveSellerProduct: vi.fn(() => ({ mutate: archiveMutate, isPending: false })),
   useCreateSellerVariant: vi.fn(() => ({ mutate: createVariantMutate, isPending: false })),
@@ -476,19 +480,43 @@ describe("Seller product pages", () => {
     );
   });
 
-  it("redirects to Product Studio after draft creation succeeds", () => {
+  it("gives repeated Thai drafts and retries distinct valid slugs without changing their title or shop", async () => {
+    const { default: thaiMessages } = await import("../../../../messages/th.json");
+    sellerLocale = "th";
+    sellerSearchParams = "shopId=shop-2";
+    createMutate.mockReset();
+    createMutate.mockImplementationOnce((_input, options) => options.onError(new Error("Save failed")));
+    const first = render(<SellerProductCreatePage />);
+    fireEvent.click(await screen.findByRole("button", { name: "Retry" }));
+    first.unmount();
+    render(<SellerProductCreatePage />);
+
+    expect(createMutate).toHaveBeenCalledTimes(3);
+    const inputs = createMutate.mock.calls.map(([input]) => input);
+    for (const input of inputs) {
+      expect(input).toEqual({
+        title: thaiMessages.seller.editor.untitledDraft,
+        shopId: "shop-2",
+        slug: expect.stringMatching(/^draft-[a-z0-9]+(?:-[a-z0-9]+)*$/),
+      });
+    }
+    expect(new Set(inputs.map(input => input.slug)).size).toBe(3);
+    createMutate.mockReset();
+  });
+
+  it("redirects to Product Studio after draft creation succeeds", async () => {
     createMutate.mockImplementation((_input, options) => options.onSuccess({ id: "prod_new" }));
     render(<SellerProductCreatePage />);
 
-    expect(push).toHaveBeenCalledWith("/en/seller/products/prod_new");
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/en/seller/products/prod_new"));
   });
 
-  it("creates the draft in the selected shop and preserves that shop when opening the editor", () => {
+  it("creates the draft in the selected shop and preserves that shop when opening the editor", async () => {
     sellerSearchParams = "shopId=shop-2";
     createMutate.mockImplementation((_input, options) => options.onSuccess({ id: "prod_new" }));
     render(<SellerProductCreatePage />);
-    expect(createMutate).toHaveBeenCalledWith({ title: "Untitled product draft", shopId: "shop-2" }, expect.objectContaining({ onSuccess: expect.any(Function) }));
-    expect(push).toHaveBeenCalledWith("/en/seller/products/prod_new?shopId=shop-2");
+    expect(createMutate).toHaveBeenCalledWith({ title: "Untitled product draft", slug: expect.stringMatching(/^draft-[a-z0-9-]+$/), shopId: "shop-2" }, expect.objectContaining({ onSuccess: expect.any(Function) }));
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/en/seller/products/prod_new?shopId=shop-2"));
     createMutate.mockReset();
   });
 
@@ -762,11 +790,11 @@ describe("Seller product pages", () => {
     expect(screen.getAllByDisplayValue("Blue").length).toBeGreaterThan(0);
   }, 10_000);
 
-  it("shows retry when draft preparation fails", () => {
+  it("shows retry when draft preparation fails", async () => {
     createMutate.mockImplementation((_input, options) => options.onError(new Error("Save failed")));
     render(<SellerProductCreatePage />);
 
-    expect(screen.getByText("Save failed")).toBeTruthy();
+    expect(await screen.findByText("Save failed")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Retry" })).toBeTruthy();
   });
 

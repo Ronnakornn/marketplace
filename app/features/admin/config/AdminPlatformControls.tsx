@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { Button } from '#/components/ui/button'
 import { Input } from '#/components/ui/input'
 import { useTranslations } from '#/i18n/client'
+import { AdminPageIntro } from '../components/AdminPageIntro'
 import {
   useAdminToggles,
   useSaveToggle,
@@ -31,13 +32,12 @@ export function AdminPlatformControls() {
   )
   return (
     <div className="grid gap-5">
+      <AdminPageIntro
+        eyebrow="admin.pages.settings.eyebrow"
+        title="admin.config.controlsTitle"
+        description="admin.config.controlsDescription"
+      />
       <section className="admin-panel grid gap-4 rounded-xl p-5">
-        <h2 className="text-xl font-semibold">
-          {t('admin.config.controlsTitle')}
-        </h2>
-        <p className="text-sm text-muted-foreground">
-          {t('admin.config.controlsDescription')}
-        </p>
         {toggles.isPending && <p role="status">{t('admin.access.loading')}</p>}
         {toggles.error && (
           <p role="alert" className="text-destructive">

@@ -59,18 +59,18 @@ export function ChatInboxPage({ audience, shopId }: { audience: ChatAudience; sh
   const inboxTitle = t(audience === "seller" ? "chat.sellerInbox" : "chat.inbox");
 
   return <>
-    {audience === "buyer" ? <BuyerTopBar title={inboxTitle} /> : null}
-    <main className="mx-auto max-w-4xl space-y-4 px-3 py-4">
+    {audience === "buyer" ? <BuyerTopBar /> : null}
+    <main className="mx-auto w-full min-w-0 max-w-4xl space-y-4 px-3 py-4">
       <section className="rounded-2xl border border-slate-200 bg-white p-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3"><MessageCircleIcon className="size-6 text-orange-600" aria-hidden="true" /><div>
+          <div className="flex min-w-0 items-center gap-3"><MessageCircleIcon className="size-6 shrink-0 text-orange-600" aria-hidden="true" /><div className="min-w-0 break-words">
             <h1 className="text-xl font-semibold text-slate-950">{inboxTitle}</h1>
             <p className="text-sm text-slate-500">{t("chat.inboxDescription")}</p>
           </div></div>
           <ConnectionStatus status={status} />
         </div>
         <div className="mt-4 flex flex-wrap gap-2">
-          <div className="relative min-w-0 flex-1"><SearchIcon className="absolute top-3 left-3 size-4 text-slate-400" aria-hidden="true" />
+          <div className="relative min-w-0 basis-full sm:flex-1 sm:basis-0"><SearchIcon className="absolute top-3 left-3 size-4 text-slate-400" aria-hidden="true" />
             <Input value={search} maxLength={200} onChange={(event) => setSearch(event.target.value)} aria-label={t("chat.search")} placeholder={t("chat.search")} className="pl-9" />
           </div>
           <Button variant={unreadOnly ? "default" : "outline"} aria-pressed={unreadOnly} onClick={() => setUnreadOnly((value) => !value)}>{t("chat.unreadOnly")}</Button>
@@ -236,7 +236,7 @@ function ChatThread({ roomId, audience, shopId, productId, orderId, userId }: {
 
   const title = room ? getRoomTitle(room, audience) : t("chat.messages");
   return <>
-    {audience === "buyer" ? <BuyerTopBar title={title} /> : null}
+    {audience === "buyer" ? <BuyerTopBar /> : null}
     <main className="mx-auto max-w-5xl px-3 py-3">
       <div className="mb-3 flex items-center justify-between gap-3">
         <Button variant="ghost" size="sm" asChild><Link href={chatHref(localePath, audience, undefined, shopId)}><ArrowLeftIcon className="size-4" />{t("chat.backToInbox")}</Link></Button>

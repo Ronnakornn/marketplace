@@ -46,14 +46,14 @@ export class CacheInvalidation {
     const now = Date.now()
     if (now >= this.inventoryInvalidationDueAt) {
       this.inventoryInvalidationDueAt = now + 1_000
-      return this.invalidateProductListsAndSearch()
+      return this.invalidateInventoryCaches()
     }
     if (!this.inventoryInvalidationTimer) {
       const delay = this.inventoryInvalidationDueAt - now
       this.inventoryInvalidationTimer = setTimeout(() => {
         this.inventoryInvalidationTimer = undefined
         this.inventoryInvalidationDueAt = Date.now() + 1_000
-        void this.invalidateProductListsAndSearch()
+        void this.invalidateInventoryCaches()
       }, delay)
       this.inventoryInvalidationTimer.unref?.()
     }
@@ -65,6 +65,16 @@ export class CacheInvalidation {
     return this.cache.deleteByPatterns([
       this.cache.keys.sellerDashboard(shopId),
       `${prefix}:seller:${shopId}:dashboard:insights:*`,
+    ])
+  }
+
+  private async invalidateInventoryCaches(): Promise<number> {
+    const prefix = this.prefix()
+    return this.cache.deleteByPatterns([
+      `${prefix}:product:detail:*`,
+      `${prefix}:product:list:*`,
+      `${prefix}:search:products:*`,
+      `${prefix}:search:suggestions:*`,
     ])
   }
 

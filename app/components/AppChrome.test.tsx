@@ -17,9 +17,9 @@ async function renderPath(pathname: string) {
   render(await AppChrome({ children: <div>Auth content</div> }));
 }
 
-describe("AppChrome auth routes", () => {
-  it.each(["/th/forgot-password", "/th/verify-email"])(
-    "keeps %s inside the standalone auth theme",
+describe("AppChrome routes with their own layout", () => {
+  it.each(["/th/forgot-password", "/th/verify-email", "/th/support", "/en/support/new", "/th/support/ticket-1", "/th/coins", "/en/creator", "/th/deals"])(
+    "keeps %s inside its own layout",
     async (pathname) => {
       await renderPath(pathname);
 

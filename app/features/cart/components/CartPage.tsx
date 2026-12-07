@@ -77,8 +77,9 @@ export function CartPage({ initialVoucher = "" }: { initialVoucher?: string }) {
 
   return (
     <>
-      <BuyerTopBar title={t("cart.title")} />
+      <BuyerTopBar />
       <div className="mx-auto max-w-5xl space-y-4 px-3 pb-28 pt-4">
+        <h1 className="text-2xl font-bold tracking-tight text-slate-950">{t("cart.title")}</h1>
         {!isSessionPending && !session && <div className="space-y-3">
           {guestItems.length ? (
             <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">

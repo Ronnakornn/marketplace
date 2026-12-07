@@ -4,7 +4,8 @@ import { createCacheKeys } from './cache.keys.ts'
 import type { CacheClient, CacheConfig, CacheKeyBuilder, CacheSetOptions } from './cache.types.ts'
 import { encodeCacheValue, decodeCacheValue } from './cache.codec.ts'
 
-const INVALIDATION_BATCH_SIZE = 200
+const INVALIDATION_SCAN_COUNT = 500
+const INVALIDATION_DELETE_BATCH_SIZE = 200
 
 export class CacheService {
   private logger: ILogger
@@ -133,11 +134,11 @@ export class CacheService {
       let cursor = '0'
       let deleted = 0
       do {
-        const page = await this.client!.scan(cursor, scanPattern, INVALIDATION_BATCH_SIZE)
+        const page = await this.client!.scan(cursor, scanPattern, INVALIDATION_SCAN_COUNT)
         cursor = page[0]
         const keys = [...new Set(page[1])].filter(key => !matchers || matchers.some(matcher => matcher.test(key)))
-        for (let offset = 0; offset < keys.length; offset += INVALIDATION_BATCH_SIZE) {
-          deleted += await this.client!.del(...keys.slice(offset, offset + INVALIDATION_BATCH_SIZE))
+        for (let offset = 0; offset < keys.length; offset += INVALIDATION_DELETE_BATCH_SIZE) {
+          deleted += await this.client!.del(...keys.slice(offset, offset + INVALIDATION_DELETE_BATCH_SIZE))
         }
       } while (cursor !== '0')
       return deleted

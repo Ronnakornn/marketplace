@@ -32,6 +32,7 @@ import {
   UsersIcon,
   type LucideIcon,
 } from "lucide-react";
+import { LanguageSwitcher } from "#/components/LanguageSwitcher";
 import { Button } from "#/components/ui/button";
 import {
   Collapsible,
@@ -384,6 +385,7 @@ function AdminNavigation({
 
   return (
     <>
+      <a href="#admin-main-content" className="sr-only z-[100] rounded-lg bg-card px-4 py-3 text-foreground focus:not-sr-only focus:fixed focus:left-4 focus:top-4">{t("common.skipToContent")}</a>
       <Sidebar collapsible="icon" className="border-r">
         <SidebarHeader className="px-3 py-4">
           <Link
@@ -467,6 +469,7 @@ function AdminNavigation({
                           >
                             <Link
                               href={localePath(item.href)}
+                              aria-current={item === currentItem ? "page" : undefined}
                               onClick={() => setOpenMobile(false)}
                             >
                               <item.icon
@@ -579,6 +582,7 @@ function AdminNavigation({
             </BreadcrumbList>
           </Breadcrumb>
           <div className="ml-auto flex shrink-0 items-center gap-1">
+            <LanguageSwitcher prefetch={false} />
             <Button
               variant="ghost"
               size="icon"
@@ -614,7 +618,7 @@ function AdminNavigation({
             </Button>
           </div>
         </header>
-        <main className="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
+        <main id="admin-main-content" tabIndex={-1} className="min-w-0 flex-1 p-4 sm:p-6 lg:p-8">
           <div className="mx-auto w-full max-w-[1600px]">{children}</div>
         </main>
       </SidebarInset>

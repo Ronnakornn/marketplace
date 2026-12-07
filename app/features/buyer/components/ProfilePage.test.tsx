@@ -77,6 +77,9 @@ vi.mock("#/i18n/client", () => ({
     "buyer.sellerAccountActive": "Seller account active",
     "buyer.sellerActiveDescription": "{name} is active. Seller tools are available while buyer cart, orders, reviews, returns, and chat remain available.",
     "buyer.sellerApplicationStatus": "Seller application status",
+    "buyer.sellerNotStarted": "Not registered yet",
+    "buyer.profileRoles.USER": "Buyer",
+    "admin.statuses.ACTIVE": "Active",
     "buyer.sellerChat": "Seller chat",
     "buyer.sellerRejectedDescription": "Update your seller application and submit again.",
     "buyer.sellerSubmittedDescription": "Your seller application is waiting for admin review. Buyer shopping tools remain available.",
@@ -136,6 +139,11 @@ describe("ProfilePage", () => {
     renderWithClient(<ProfilePage />);
     expect((await screen.findByRole("link", { name: "Start selling" })).getAttribute("href")).toBe("/seller/register");
     expect(screen.getByRole("link", { name: "Seller chat" }).getAttribute("href")).toBe("/seller/chat");
+    expect(screen.getByText("Buyer")).toBeTruthy();
+    expect(screen.getByText("Active")).toBeTruthy();
+    expect(screen.getByText("Not registered yet")).toBeTruthy();
+    expect(screen.queryByText("USER")).toBeNull();
+    expect(screen.queryByText("NOT STARTED")).toBeNull();
   });
 
   it("signs out, clears cached account data and returns home", async () => {
@@ -172,6 +180,17 @@ describe("ProfilePage", () => {
     vi.clearAllMocks();
     localePrefix = "";
     vi.mocked(fetchAffiliateStats).mockResolvedValue({ clicks: 0, conversions: 0, commissionCents: "0" });
+  });
+
+  it("puts shopping shortcuts before account editing and keeps sign out last", async () => {
+    renderWithClient(<ProfilePage />);
+    const orders = await screen.findByRole("link", { name: "My orders" });
+    const name = screen.getByLabelText("Name");
+    const logout = screen.getByRole("button", { name: "Sign out" });
+    expect(orders.compareDocumentPosition(name) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(name.compareDocumentPosition(logout) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(name.getAttribute("autocomplete")).toBe("name");
+    expect(screen.getByLabelText("Phone").getAttribute("autocomplete")).toBe("tel");
   });
 
   it("hides the Affiliate shortcut when the program is disabled", async () => {

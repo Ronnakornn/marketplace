@@ -5,6 +5,8 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Button } from '#/components/ui/button'
+import { Input } from '#/components/ui/input'
+import { Textarea } from '#/components/ui/textarea'
 import { useTranslations } from '#/i18n/client'
 import { useLocalePath } from '#/i18n/navigation'
 import { createAppeal, createSupport } from '../api'
@@ -33,10 +35,10 @@ export function SupportCreateForm({ context }: { context: SupportCreateContext }
     pending.current = true
     mutation.mutate(undefined, { onSettled: () => { pending.current = false } })
   }
-  return <form onSubmit={submit} className="space-y-5 rounded-xl border border-slate-200 bg-white p-5">
-    <p className="text-sm text-slate-600">{t('support.textEvidenceOnly')}</p>
-    <div><label htmlFor="support-subject" className="mb-2 block text-sm font-medium">{t('support.subject')}</label><input id="support-subject" className="w-full rounded-lg border border-slate-300 p-3" value={subject} onChange={(event) => setSubject(event.target.value)} required maxLength={200} /></div>
-    <div><label htmlFor="support-evidence" className="mb-2 block text-sm font-medium">{t('support.textEvidence')}</label><textarea id="support-evidence" className="min-h-40 w-full rounded-lg border border-slate-300 p-3" value={body} onChange={(event) => setBody(event.target.value)} required maxLength={5000} /></div>
+  return <form onSubmit={submit} className="space-y-5 rounded-2xl border border-border bg-card text-card-foreground p-5">
+    <p className="text-sm text-muted-foreground">{t('support.textEvidenceOnly')}</p>
+    <div><label htmlFor="support-subject" className="mb-2 block text-sm font-medium">{t('support.subject')}</label><Input id="support-subject" className="w-full" value={subject} onChange={(event) => setSubject(event.target.value)} required maxLength={200} /></div>
+    <div><label htmlFor="support-evidence" className="mb-2 block text-sm font-medium">{t('support.textEvidence')}</label><Textarea id="support-evidence" className="min-h-40" value={body} onChange={(event) => setBody(event.target.value)} required maxLength={5000} /></div>
     {mutation.isError ? <SupportError /> : null}
     <Button type="submit" className="bg-orange-600 hover:bg-orange-700" disabled={mutation.isPending || !subject.trim() || !body.trim()}>{mutation.isPending ? t('support.saving') : context.kind === 'appeal' ? t('support.submitAppeal') : t('support.createTicket')}</Button>
   </form>

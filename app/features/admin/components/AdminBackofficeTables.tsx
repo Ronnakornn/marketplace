@@ -13,7 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "#
 
 import Link from "next/link";
 import { useLocalePath } from "#/i18n/navigation";
-import { useTranslations } from "#/i18n/client";
+import { useFormatters, useLocale, useTranslations } from "#/i18n/client";
 import { AdminDataShell } from "./AdminDataShell";
 import { AdminActionDialog } from "./AdminActionDialog";
 import { AdminStatusAction } from "./AdminStatusAction";
@@ -41,15 +41,14 @@ const PAYOUT_STATUSES = ["requested", "approved", "rejected", "paid", "cancelled
 const FRAUD_STATUSES = ["OPEN", "REVIEWED", "RESOLVED", "DISMISSED"] as const;
 const RISK_LEVELS = ["low", "medium", "high", "critical"] as const;
 
-function formatDate(value: string | Date | null | undefined) {
-  if (!value) return "Not set";
-  return new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "short" }).format(
-    new Date(value),
-  );
-}
-
-function formatMoney(cents: MinorUnitValue | undefined, currency = "USD") {
-  return formatMinorCurrency(cents ?? 0, "en-US", currency);
+function useAdminFormats() {
+  const locale = useLocale();
+  const { date } = useFormatters();
+  const t = useTranslations();
+  return {
+    formatDate: (value: string | Date | null | undefined) => value ? date(value) : t("admin.sellerApplications.notSet"),
+    formatMoney: (cents: MinorUnitValue | undefined, currency = "USD") => formatMinorCurrency(cents ?? 0, locale, currency),
+  };
 }
 
 function textMatch(values: Array<unknown>, query: string) {
@@ -92,6 +91,7 @@ function FilterSelect(props: {
 }
 
 export function AdminReturnsTable() {
+  const { formatDate } = useAdminFormats();
   const t = useTranslations();
   const localePath = useLocalePath();
   const [page, setPage] = useState(1);
@@ -245,6 +245,7 @@ export function AdminReturnsTable() {
 }
 
 export function AdminPayoutsTable() {
+  const { formatDate, formatMoney } = useAdminFormats();
   const t = useTranslations();
   const localePath = useLocalePath();
   const [status, setStatus] = useState("");
@@ -486,7 +487,7 @@ export function AdminFraudCasesTable() {
     },
     {
       id: "reason",
-      header: t("admin.reason"),
+      header: t("admin.common.reason"),
       enableSorting: false,
       cell: ({ row }) => {
         const item = row.original;
@@ -615,6 +616,7 @@ export function AdminFraudCasesTable() {
 }
 
 export function AdminReportsOverview() {
+  const { formatMoney } = useAdminFormats();
   const t = useTranslations();
   const query = useAdminReports();
   const report = query.data;

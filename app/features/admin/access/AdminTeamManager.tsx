@@ -1,5 +1,6 @@
 "use client";
 import { AdminTable } from "../components/AdminTable";
+import { AdminPageIntro } from "../components/AdminPageIntro";
 
 import { useState } from "react";
 import { Button } from "#/components/ui/button";
@@ -43,12 +44,13 @@ export function AdminTeamManager() {
     });
   }
   return (
-    <div className="grid gap-5">
-      <section className="admin-panel rounded-xl p-5">
-        <h2 className="text-xl font-semibold">{t("admin.access.teamTitle")}</h2>
-        <p className="mt-2 text-sm text-muted-foreground">
-          {t("admin.access.teamDescription")}
-        </p>
+    <div className="grid min-w-0 grid-cols-1 gap-5">
+      <AdminPageIntro
+        eyebrow="admin.pages.users.eyebrow"
+        title="admin.access.teamTitle"
+        description="admin.access.teamDescription"
+      />
+      <section className="admin-panel min-w-0 rounded-xl p-5">
         {team.isPending ? (
           <p role="status" className="mt-4">
             {t("admin.access.loading")}

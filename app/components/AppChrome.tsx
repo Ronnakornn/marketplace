@@ -22,7 +22,11 @@ export default async function AppChrome({ children }: AppChromeProps) {
   const isBuyerRoute = [
     "/account",
     "/affiliates",
+    "/coins",
+    "/creator",
+    "/deals",
     "/search",
+    "/support",
     "/categories",
     "/products",
     "/cart",

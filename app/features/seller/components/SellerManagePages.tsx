@@ -9,7 +9,7 @@ import { useSearchParams } from "next/navigation";
 import type { ColumnDef, PaginationState } from "@tanstack/react-table";
 import { AlertTriangleIcon, ArrowUpRightIcon, BanknoteIcon, PackageCheckIcon, TruckIcon } from "lucide-react";
 import { toast } from "sonner";
-import { useFormatters, useTranslations } from "#/i18n/client";
+import { useFormatters, useLocale, useTranslations } from "#/i18n/client";
 import { useLocalePath } from "#/i18n/navigation";
 import { decimalInputToMinorUnits } from "#/lib/input-decimal";
 import { Button } from "#/components/ui/button";
@@ -100,11 +100,6 @@ function formatTransactionDescription(type: string, description: string | null |
   return t(`seller.manage.pages.finance.transactionDescriptions.${key}`).replace("{orderNo}", orderNumber ?? "");
 }
 
-function formatDate(value: string | Date | null | undefined) {
-  if (!value) return "Not set";
-  return new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
-}
-
 function StatusPill({ value }: { value: string }) {
   const t = useTranslations();
   const statusLabels: Record<string, string> = {
@@ -123,6 +118,11 @@ function StatusPill({ value }: { value: string }) {
     RECEIVED: t("admin.statuses.RECEIVED"),
     COMPLETED: t("seller.manage.status.completed"),
     CANCELLED: t("seller.manage.status.cancelled"),
+    CANCELED: t("seller.manage.status.cancelled"),
+    DRAFT: t("seller.manage.status.draft"),
+    SCHEDULED: t("seller.manage.status.scheduled"),
+    PAUSED: t("seller.manage.status.paused"),
+    ENDED: t("seller.manage.status.ended"),
   };
   const normalizedValue = value.toUpperCase().replaceAll("-", "_");
   const colors: Record<string, string> = {
@@ -146,8 +146,8 @@ function ErrorState({ error, retry }: { error: unknown; retry: () => void }) {
   const t = useTranslations();
   const message = error instanceof Error && error.message !== '[object Object]' ? error.message : t("seller.manage.loadError");
   return (
-    <Card className="border-red-200 bg-red-50">
-      <CardContent className="flex items-center justify-between gap-3 pt-6">
+    <Card role="alert" className="border-red-200 bg-red-50">
+      <CardContent className="flex flex-col items-start gap-3 pt-6 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-sm text-red-700">{message}</p>
         <Button type="button" variant="outline" onClick={retry}>{t("seller.manage.retry")}</Button>
       </CardContent>
@@ -269,17 +269,17 @@ function ShopStaffPanel({ shopId }: { shopId: string }) {
 
   return <div className="space-y-3 rounded-lg border border-slate-200 px-3 py-3">
     <div><p className="text-sm font-semibold text-slate-900">{t('seller.manage.staffTitle')}</p><p className="mt-1 text-xs text-slate-600">{t('seller.manage.staffDescription')}</p></div>
-    <form className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_150px_auto]" onSubmit={inviteStaff}>
-      <Input name="staffEmail" type="email" required placeholder={t('seller.manage.staffEmail')} aria-label={t('seller.manage.staffEmail')} />
-      <Select value={staffRole} onValueChange={(role) => setStaffRole(role as 'MANAGER' | 'WAREHOUSE' | 'SUPPORT')}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="MANAGER">{t('seller.manage.staffRoles.manager')}</SelectItem><SelectItem value="WAREHOUSE">{t('seller.manage.staffRoles.warehouse')}</SelectItem><SelectItem value="SUPPORT">{t('seller.manage.staffRoles.support')}</SelectItem></SelectContent></Select>
-      <Button type="submit" size="sm" disabled={invite.isPending}>{t('seller.manage.inviteStaff')}</Button>
+    <form className="grid items-end gap-3 sm:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_180px_auto]" onSubmit={inviteStaff}>
+      <Label className="grid min-w-0 gap-2">{t('seller.manage.staffEmail')}<Input name="staffEmail" type="email" required autoComplete="email" /></Label>
+      <div className="grid gap-2"><Label htmlFor="staff-invite-role">{t("seller.manage.staffRole")}</Label><Select value={staffRole} onValueChange={(role) => setStaffRole(role as 'MANAGER' | 'WAREHOUSE' | 'SUPPORT')}><SelectTrigger id="staff-invite-role" className="w-full"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="MANAGER">{t('seller.manage.staffRoles.manager')}</SelectItem><SelectItem value="WAREHOUSE">{t('seller.manage.staffRoles.warehouse')}</SelectItem><SelectItem value="SUPPORT">{t('seller.manage.staffRoles.support')}</SelectItem></SelectContent></Select></div>
+      <Button type="submit" disabled={invite.isPending}>{t('seller.manage.inviteStaff')}</Button>
     </form>
-    {staffQuery.isLoading ? <p className="text-xs text-slate-500">{t('seller.manage.loadingStaff')}</p> : null}
-    {staffQuery.error ? <p className="text-xs text-red-700">{t('seller.manage.staffLoadError')}</p> : null}
+    {staffQuery.isLoading ? <p role="status" className="text-xs text-slate-500">{t('seller.manage.loadingStaff')}</p> : null}
+    {staffQuery.error ? <p role="alert" className="text-xs text-red-700">{t('seller.manage.staffLoadError')}</p> : null}
     <div className="space-y-2">
       {staffQuery.data?.map((staff: SellerShopStaff) => <div key={staff.id} className="flex flex-wrap items-center gap-2 rounded-md bg-slate-50 px-3 py-2">
-        <div className="min-w-40 flex-1"><p className="text-sm font-medium text-slate-900">{staff.user.name}</p><p className="text-xs text-slate-500">{staff.user.email} · {staff.permissions.join(', ')}</p></div>
-        <Select value={staff.role} onValueChange={(role) => update.mutate({ shopId, staffId: staff.id, role: role as 'MANAGER' | 'WAREHOUSE' | 'SUPPORT' })}><SelectTrigger className="w-32"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="MANAGER">{t('seller.manage.staffRoles.manager')}</SelectItem><SelectItem value="WAREHOUSE">{t('seller.manage.staffRoles.warehouse')}</SelectItem><SelectItem value="SUPPORT">{t('seller.manage.staffRoles.support')}</SelectItem></SelectContent></Select>
+        <div className="min-w-0 flex-1 basis-40 break-words"><p className="text-sm font-medium text-slate-900">{staff.user.name}</p><p className="text-xs text-slate-500">{staff.user.email} · {staff.permissions.join(', ')}</p></div>
+        <Select value={staff.role} onValueChange={(role) => update.mutate({ shopId, staffId: staff.id, role: role as 'MANAGER' | 'WAREHOUSE' | 'SUPPORT' })}><SelectTrigger className="w-40" aria-label={`${t("seller.manage.staffRole")} · ${staff.user.name || staff.user.email}`}><SelectValue /></SelectTrigger><SelectContent><SelectItem value="MANAGER">{t('seller.manage.staffRoles.manager')}</SelectItem><SelectItem value="WAREHOUSE">{t('seller.manage.staffRoles.warehouse')}</SelectItem><SelectItem value="SUPPORT">{t('seller.manage.staffRoles.support')}</SelectItem></SelectContent></Select>
         <Button type="button" size="sm" variant="outline" disabled={update.isPending} onClick={() => update.mutate({ shopId, staffId: staff.id, status: staff.status === 'SUSPENDED' ? 'ACTIVE' : 'SUSPENDED' })}>{staff.status === 'SUSPENDED' ? t('seller.manage.activateStaff') : t('seller.manage.suspendStaff')}</Button>
         <Button type="button" size="sm" variant="ghost" disabled={remove.isPending} onClick={() => remove.mutate({ shopId, staffId: staff.id })}>{t('seller.manage.removeStaff')}</Button>
       </div>)}
@@ -645,6 +645,8 @@ export function SellerOrdersPage() {
 
 export function SellerReturnsPage() {
   const t = useTranslations();
+  const locale = useLocale();
+  const formatters = useFormatters();
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [pagination, setPagination] = useState({ pageIndex: 0, pageSize: 20 });
@@ -658,12 +660,12 @@ export function SellerReturnsPage() {
       accessorFn: (request) => request.reason,
       enableHiding: false,
       header: t("seller.manage.pages.returns.return"),
-      cell: ({ row }) => <><p className="font-medium">{row.original.reason ?? t("seller.manage.pages.returns.request")}</p><p className="text-xs text-slate-500">{formatDate(row.original.createdAt)}</p></>,
+      cell: ({ row }) => <div className="min-w-48 max-w-sm space-y-2"><p className="font-medium">{row.original.reason ?? t("seller.manage.pages.returns.request")}</p>{row.original.description ? <p className="whitespace-pre-wrap break-words text-sm text-slate-600">{row.original.description}</p> : null}<p className="text-xs text-slate-500">{formatters.date(row.original.createdAt, { dateStyle: "medium", timeStyle: "short" })}</p></div>,
     },
     {
       id: "items",
       header: t("seller.manage.pages.returns.items"),
-      cell: ({ row }) => row.original.items.map((item) => `${item.productTitle} x${item.quantity}`).join(", "),
+      cell: ({ row }) => <ul className="min-w-36 space-y-2">{row.original.items.map((item, index) => <li key={item.id ?? index}><p>{item.productTitle} x{item.quantity}</p>{item.variantTitle ? <p className="text-xs text-slate-500">{item.variantTitle}</p> : null}</li>)}</ul>,
     },
     {
       accessorKey: "status",
@@ -671,13 +673,28 @@ export function SellerReturnsPage() {
       cell: ({ row }) => <StatusPill value={row.original.status} />,
     },
     {
+      id: "refund",
+      header: t("seller.manage.pages.returns.refund"),
+      cell: ({ row }) => {
+        const refund = row.original.refund;
+        const currency = row.original.items[0]?.currency;
+        const refundLabels: Record<string, string> = {
+          pending: t("seller.manage.pages.returns.refundPending"),
+          processing: t("seller.manage.pages.returns.refundProcessing"),
+          success: t("seller.manage.pages.returns.refundSuccess"),
+          failed: t("seller.manage.pages.returns.refundFailed"),
+        };
+        return <div className="min-w-40 max-w-xs space-y-1 text-sm">{refund ? <><p className="font-medium">{refundLabels[refund.status] ?? refund.status}</p>{currency ? <p className="tabular-nums">{formatMinorCurrency(refund.amount, locale, currency)}</p> : null}{refund.status === "failed" ? <p className="text-xs text-red-700">{t("seller.manage.pages.returns.refundFailedHint")}</p> : null}</> : <p className="text-slate-500">{t("seller.manage.pages.returns.noRefund")}</p>}{["approved", "received"].includes(row.original.status) && refund?.status !== "success" ? <p className="text-xs text-slate-500">{t("seller.manage.pages.returns.adminHandoff")}</p> : null}</div>;
+      },
+    },
+    {
       id: "actions",
       enableHiding: false,
       enableSorting: false,
       header: () => <span className="sr-only">{t("seller.manage.pages.returns.actions")}</span>,
-      cell: ({ row }) => <div className="flex justify-end gap-2"><Button size="sm" variant="outline" disabled={approve.isPending || row.original.status !== "requested"} onClick={() => approve.mutate(row.original.id)}>{t("seller.manage.pages.returns.approve")}</Button><Button size="sm" variant="destructive" disabled={reject.isPending || row.original.status !== "requested"} onClick={() => reject.mutate(row.original.id)}>{t("seller.manage.pages.returns.reject")}</Button></div>,
+      cell: ({ row }) => row.original.status === "requested" ? <div className="flex justify-end gap-2"><Button size="sm" variant="outline" disabled={approve.isPending || reject.isPending} onClick={() => approve.mutate(row.original.id)}>{t("seller.manage.pages.returns.approve")}</Button><Button size="sm" variant="destructive" disabled={approve.isPending || reject.isPending} onClick={() => reject.mutate(row.original.id)}>{t("seller.manage.pages.returns.reject")}</Button></div> : null,
     },
-  ], [approve, reject, t]);
+  ], [approve, reject, t, formatters, locale]);
   return (
     <>
       <SellerPageHeader title={t("seller.manage.pages.returns.title")} description={t("seller.manage.pages.returns.description")} />
@@ -727,7 +744,7 @@ export function SellerPromotionsPage() {
       id: "discount",
       accessorFn: (coupon) => coupon.discountType,
       header: t("seller.manage.pages.promotions.discount"),
-      cell: ({ row }) => row.original.discountType,
+      cell: ({ row }) => t({ PERCENT: "seller.manage.pages.promotions.percent", FIXED_AMOUNT: "seller.manage.pages.promotions.fixed", FREE_SHIPPING: "home.freeShipping" }[row.original.discountType]),
     },
     {
       id: "active",
@@ -748,7 +765,7 @@ export function SellerPromotionsPage() {
       <SellerPageHeader title={t("seller.manage.pages.promotions.title")} description={t("seller.manage.pages.promotions.description")} />
       <SellerFlashSalePanel />
       <Card className="rounded-lg border-slate-200 bg-white"><CardContent className="pt-6">
-        <form className="grid gap-3 md:grid-cols-[1fr_160px_160px_160px_auto]" onSubmit={(event) => {
+        <form className="grid gap-3 items-end sm:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_160px_160px_auto]" onSubmit={(event) => {
           event.preventDefault();
           const data = new FormData(event.currentTarget);
           const type = discountType === "percent" ? "percent" : discountType === "free_shipping" ? "free_shipping" : "fixed";
@@ -757,12 +774,12 @@ export function SellerPromotionsPage() {
             discountType: type, discountValueCents: type === "fixed" ? value : null,
             discountPercentBps: type === "percent" ? value : null, isActive: true });
         }}>
-          <Input name="code" placeholder={t("seller.manage.pages.promotions.code")} required />
-          <Input name="title" placeholder={t("seller.manage.pages.promotions.titleField")} />
-          <Select name="discountType" value={discountType} onValueChange={setDiscountType}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="fixed">{t("seller.manage.pages.promotions.fixed")}</SelectItem><SelectItem value="percent">{t("seller.manage.pages.promotions.percent")}</SelectItem><SelectItem value="free_shipping">{t("home.freeShipping")}</SelectItem></SelectContent></Select>
-          <Input name="amount" type="number" min="0.01" step="0.01" max={discountType === "percent" ? 100 : undefined}
+          <Label className="grid min-w-0 gap-2">{t("seller.manage.pages.promotions.code")}<Input name="code" placeholder={t("seller.manage.pages.promotions.code")} required /></Label>
+          <Label className="grid min-w-0 gap-2">{t("seller.manage.pages.promotions.titleField")}<Input name="title" placeholder={t("seller.manage.pages.promotions.titleField")} /></Label>
+          <div className="grid min-w-0 gap-2"><Label htmlFor="coupon-discount-type">{t("seller.manage.pages.promotions.discount")}</Label><Select name="discountType" value={discountType} onValueChange={setDiscountType}><SelectTrigger id="coupon-discount-type" className="w-full"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="fixed">{t("seller.manage.pages.promotions.fixed")}</SelectItem><SelectItem value="percent">{t("seller.manage.pages.promotions.percent")}</SelectItem><SelectItem value="free_shipping">{t("home.freeShipping")}</SelectItem></SelectContent></Select></div>
+          <Label className="grid min-w-0 gap-2">{t(discountType === "percent" ? "seller.manage.pages.promotions.percent" : "seller.manage.pages.promotions.amount")}<Input name="amount" type="number" min="0.01" step="0.01" max={discountType === "percent" ? 100 : undefined}
             required={discountType !== "free_shipping"} disabled={discountType === "free_shipping"}
-            placeholder={t(discountType === "percent" ? "seller.manage.pages.promotions.percent" : "seller.manage.pages.promotions.amount")} />
+            placeholder={t(discountType === "percent" ? "seller.manage.pages.promotions.percent" : "seller.manage.pages.promotions.amount")} /></Label>
           <Button type="submit" disabled={createCoupon.isPending}>{t("seller.manage.pages.promotions.create")}</Button>
         </form>
       </CardContent></Card>
@@ -788,23 +805,23 @@ function SellerFlashSalePanel() {
       {!campaigns.isLoading && !campaigns.data?.length ? <EmptyState message={t("seller.manage.pages.promotions.flashSalesEmpty")} /> : null}
       {campaigns.data?.map((campaign: SellerFlashSale) => <section key={campaign.id} className="space-y-3 rounded-lg border border-slate-200 p-4">
         <div className="flex flex-wrap items-start justify-between gap-2">
-          <div><p className="font-semibold text-slate-950">{campaign.title}</p><p className="text-xs text-slate-500">{formatters.date(campaign.startsAt)} – {formatters.date(campaign.endsAt)}</p></div>
+          <div className="min-w-0 break-words"><p className="font-semibold text-slate-950">{campaign.title}</p><p className="text-xs text-slate-500">{formatters.date(campaign.startsAt)} – {formatters.date(campaign.endsAt)}</p></div>
           <StatusPill value={campaign.status} />
         </div>
         {campaign.status === "SCHEDULED" ? <SellerFlashSaleEnrollmentForm key={`${campaign.id}:${shopId ?? "active-shop"}`} flashSaleId={campaign.id} shopId={shopId} /> : null}
-        <div className="space-y-2">{campaign.items.map((item) => <form key={item.id} className="grid gap-2 rounded-md bg-slate-50 p-3 md:grid-cols-[minmax(0,2fr)_1fr_1fr_1fr_auto]" onSubmit={(event) => {
+        <div className="space-y-2">{campaign.items.map((item) => <form key={item.id} className="grid gap-2 rounded-md bg-slate-50 p-3 items-end sm:grid-cols-2 xl:grid-cols-[minmax(0,2fr)_1fr_1fr_1fr_auto]" onSubmit={(event) => {
           event.preventDefault();
           const values = new FormData(event.currentTarget);
           update.mutate({ itemId: item.id, salePriceBaht: values.get("salePriceBaht") ? String(values.get("salePriceBaht")) : undefined, stockLimit: values.get("stockLimit") ? Number(values.get("stockLimit")) : undefined, perUserLimit: values.get("perUserLimit") ? Number(values.get("perUserLimit")) : undefined });
         }}>
-          <div><p className="text-sm font-medium">{item.productId}</p><p className="text-xs text-slate-500">{item.variantId} · {formatMoney(item.salePrice)}</p></div>
-          <Input name="salePriceBaht" disabled={!canManageSellerFlashSale(campaign)} type="number" min="0.01" step="0.01" placeholder={t("seller.manage.pages.promotions.salePriceBaht")} />
-          <Input name="stockLimit" disabled={!canManageSellerFlashSale(campaign)} type="number" min={item.soldCount} placeholder={`${t("seller.manage.pages.promotions.stockLimit")}: ${item.stockLimit}`} />
-          <Input name="perUserLimit" disabled={!canManageSellerFlashSale(campaign)} type="number" min="1" placeholder={`${t("seller.manage.pages.promotions.perUserLimit")}: ${item.perUserLimit ?? "—"}`} />
+          <div className="min-w-0 break-all"><p className="text-sm font-medium">{item.productId}</p><p className="text-xs text-slate-500">{item.variantId} · {formatMoney(item.salePrice)}</p></div>
+          <Label className="grid min-w-0 gap-2">{t("seller.manage.pages.promotions.salePriceBaht")}<Input name="salePriceBaht" disabled={!canManageSellerFlashSale(campaign)} type="number" min="0.01" step="0.01" placeholder={t("seller.manage.pages.promotions.salePriceBaht")} /></Label>
+          <Label className="grid min-w-0 gap-2">{t("seller.manage.pages.promotions.stockLimit")}<Input name="stockLimit" disabled={!canManageSellerFlashSale(campaign)} type="number" min={item.soldCount} placeholder={`${t("seller.manage.pages.promotions.stockLimit")}: ${item.stockLimit}`} /></Label>
+          <Label className="grid min-w-0 gap-2">{t("seller.manage.pages.promotions.perUserLimit")}<Input name="perUserLimit" disabled={!canManageSellerFlashSale(campaign)} type="number" min="1" placeholder={`${t("seller.manage.pages.promotions.perUserLimit")}: ${item.perUserLimit ?? "—"}`} /></Label>
           <div className="flex gap-2"><Button type="submit" size="sm" variant="outline" disabled={!canManageSellerFlashSale(campaign) || update.isPending}>{t("common.save")}</Button><Button type="button" size="sm" variant="destructive" disabled={!canManageSellerFlashSale(campaign) || remove.isPending} onClick={() => remove.mutate(item.id)}>{t("seller.manage.pages.promotions.delete")}</Button></div>
         </form>)}</div>
       </section>)}
-      {update.isError || remove.isError ? <p className="text-sm text-red-700">{t("seller.manage.pages.promotions.flashSaleSaveFailed")}</p> : null}
+      {update.isError || remove.isError ? <p role="alert" className="text-sm text-red-700">{t("seller.manage.pages.promotions.flashSaleSaveFailed")}</p> : null}
     </CardContent>
   </Card>;
 }

@@ -46,9 +46,9 @@ describe('seller coupon numeric form', () => {
     ['fixed', '90071992547409.91', { discountValueCents: 9007199254740991, discountPercentBps: null }]] as const)(
     'submits the entered %s value in the correct integer unit', (kind, amount, expected) => {
       const { container } = render(<SellerPromotionsPage />)
-      fireEvent.change(screen.getByPlaceholderText('seller.manage.pages.promotions.code'), { target: { value: 'SAVE' } })
+      fireEvent.change(screen.getByLabelText('seller.manage.pages.promotions.code'), { target: { value: 'SAVE' } })
       fireEvent.change(container.querySelector('select[name="discountType"]')!, { target: { value: kind } })
-      fireEvent.change(container.querySelector('input[name="amount"]')!, { target: { value: amount } })
+      fireEvent.change(screen.getByLabelText(kind === 'percent' ? 'seller.manage.pages.promotions.percent' : 'seller.manage.pages.promotions.amount'), { target: { value: amount } })
       fireEvent.click(screen.getByRole('button', { name: 'seller.manage.pages.promotions.create' }))
       expect(createCoupon).toHaveBeenCalledWith(expect.objectContaining({ code: 'SAVE', discountType: kind, ...expected }))
     },

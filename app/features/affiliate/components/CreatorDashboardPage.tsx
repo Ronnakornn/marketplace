@@ -75,8 +75,9 @@ export function CreatorDashboardPage() {
   if (unavailable || statsQuery.isPending || linksQuery.isPending || error) {
     return (
       <>
-        <ClientOnlyBuyerTopBar title={t("affiliate.affiliates")} />
-        <main className="mx-auto max-w-3xl px-3 pb-28 pt-4">
+        <ClientOnlyBuyerTopBar />
+        <main className="mx-auto max-w-3xl space-y-4 px-3 pb-28 pt-4">
+          <h1 className="text-2xl font-bold text-slate-950">{t("affiliate.affiliates")}</h1>
           {unavailable ? (
             <BuyerEmptyState title={t("affiliate.unavailableTitle")} description={t("affiliate.unavailableDescription")} />
           ) : error ? (
@@ -111,7 +112,7 @@ export function CreatorDashboardPage() {
 
   return (
     <>
-      <ClientOnlyBuyerTopBar title={t("affiliate.affiliates")} />
+      <ClientOnlyBuyerTopBar />
       <main className="mx-auto max-w-6xl space-y-5 px-3 pb-28 pt-4">
         <section className="rounded-3xl border border-orange-100 bg-white p-5 shadow-sm">
           <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
@@ -133,9 +134,9 @@ export function CreatorDashboardPage() {
             <h2 className="flex items-center gap-2 text-lg font-bold text-slate-950"><PlusIcon className="size-5 text-orange-600" />{t("affiliate.newLink")}</h2>
             <div className="mt-4 space-y-4">
               <div className="space-y-2">
-                <Label>{t("affiliate.targetType")}</Label>
+                <Label htmlFor="affiliate-target-type">{t("affiliate.targetType")}</Label>
                 <Select value={targetType} onValueChange={(value) => handleTargetType(value as AffiliateTargetType)}>
-                  <SelectTrigger className="rounded-2xl"><SelectValue /></SelectTrigger>
+                  <SelectTrigger id="affiliate-target-type" className="rounded-2xl"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     {TARGET_TYPES.map((item) => <SelectItem key={item} value={item}>{targetTypeLabel(item, t)}</SelectItem>)}
                   </SelectContent>
@@ -143,10 +144,10 @@ export function CreatorDashboardPage() {
               </div>
 
               <div className="space-y-2">
-                <Label>{t("affiliate.searchTarget")}</Label>
+                <Label htmlFor="affiliate-target-search">{t("affiliate.searchTarget")}</Label>
                 <div className="flex items-center gap-2 rounded-2xl border border-slate-200 px-3">
                   <SearchIcon className="size-4 shrink-0 text-slate-400" />
-                  <Input value={targetQuery} onChange={(event) => setTargetQuery(event.target.value)} placeholder={targetSearchPlaceholder(targetType, t)} className="border-0 px-0 shadow-none focus-visible:ring-0" />
+                  <Input id="affiliate-target-search" value={targetQuery} onChange={(event) => setTargetQuery(event.target.value)} placeholder={targetSearchPlaceholder(targetType, t)} className="border-0 px-0 shadow-none focus-visible:ring-0" />
                 </div>
                 <div className="max-h-64 space-y-2 overflow-y-auto">
                   {targetsQuery.isLoading ? <p className="rounded-2xl bg-slate-50 p-3 text-sm text-slate-500">{t("common.loading")}</p> : null}
@@ -154,11 +155,12 @@ export function CreatorDashboardPage() {
                     <button
                       key={target.id}
                       type="button"
+                      aria-pressed={selectedTarget?.id === target.id}
                       onClick={() => setSelectedTarget(target)}
                       className={`w-full rounded-2xl border p-3 text-left transition ${selectedTarget?.id === target.id ? "border-orange-300 bg-orange-50" : "border-slate-200 hover:bg-slate-50"}`}
                     >
-                      <p className="text-sm font-bold text-slate-950">{target.label}</p>
-                      {target.description ? <p className="mt-0.5 text-xs text-slate-500">{target.description}</p> : null}
+                      <p className="break-words text-sm font-bold text-slate-950">{target.label}</p>
+                      {target.description ? <p className="mt-0.5 break-words text-xs text-slate-500">{target.description}</p> : null}
                     </button>
                   ))}
                   {targetsQuery.isSuccess && targetItems.length === 0 ? <p className="rounded-2xl bg-slate-50 p-3 text-sm text-slate-500">{t("affiliate.noTargetsFound")}</p> : null}
@@ -166,11 +168,11 @@ export function CreatorDashboardPage() {
               </div>
 
               <div className="space-y-2">
-                <Label>{t("affiliate.customCode")}</Label>
-                <Input value={code} onChange={(event) => setCode(event.target.value)} placeholder={t("affiliate.customCodePlaceholder")} className="rounded-2xl" />
+                <Label htmlFor="affiliate-custom-code">{t("affiliate.customCode")}</Label>
+                <Input id="affiliate-custom-code" value={code} onChange={(event) => setCode(event.target.value)} placeholder={t("affiliate.customCodePlaceholder")} className="rounded-2xl" />
               </div>
 
-              {createLinkMutation.error ? <p className="rounded-2xl bg-red-50 p-3 text-sm text-red-700">{createLinkMutation.error.message}</p> : null}
+              {createLinkMutation.error ? <p role="alert" className="rounded-2xl bg-red-50 p-3 text-sm text-red-700">{createLinkMutation.error.message}</p> : null}
               <Button onClick={handleCreate} disabled={!selectedTarget || createLinkMutation.isPending} className="w-full rounded-2xl bg-orange-600 hover:bg-orange-700">
                 <LinkIcon className="size-4" />
                 {createLinkMutation.isPending ? t("affiliate.creating") : t("affiliate.createLink")}
@@ -179,7 +181,7 @@ export function CreatorDashboardPage() {
           </div>
 
           <div className="space-y-3">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-lg font-bold text-slate-950">{t("affiliate.yourLinks")}</h2>
               <Badge variant="outline" className="rounded-full">{linksQuery.data?.pages[0]?.meta.totalCount ?? 0} {t("affiliate.activeRecords")}</Badge>
             </div>
@@ -192,11 +194,11 @@ export function CreatorDashboardPage() {
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
                         <Badge className="rounded-full bg-orange-600">{link.code}</Badge>
-                        <Badge variant="outline" className="rounded-full capitalize">{link.targetType}</Badge>
+                        <Badge variant="outline" className="rounded-full">{targetTypeLabel(link.targetType, t)}</Badge>
                         <Badge variant="outline" className="rounded-full">{link.status}</Badge>
                       </div>
                       <p className="mt-2 truncate text-sm font-semibold text-slate-950">{affiliateTrackingUrl(link.code)}</p>
-                      <p className="mt-1 text-xs text-slate-500">{t("affiliate.target")} {link.targetId} / {t("affiliate.created")} {formatters.date(link.createdAt)}</p>
+                      <p className="mt-1 break-words text-xs text-slate-500">{t("affiliate.target")} {link.targetId} / {t("affiliate.created")} {formatters.date(link.createdAt)}</p>
                     </div>
                     <Button variant="outline" className="shrink-0 rounded-full" onClick={() => void copyLink(link.code)}>
                       <CopyIcon className="size-4" />
@@ -215,7 +217,7 @@ export function CreatorDashboardPage() {
   );
 }
 
-function ClientOnlyBuyerTopBar({ title }: { title: string }) {
+function ClientOnlyBuyerTopBar() {
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
@@ -224,14 +226,14 @@ function ClientOnlyBuyerTopBar({ title }: { title: string }) {
 
   if (!mounted) return null;
 
-  return <BuyerTopBar title={title} />;
+  return <BuyerTopBar />;
 }
 
 function StatCard({ icon: Icon, label, value }: { icon: typeof MousePointerClickIcon; label: string; value: string }) {
   return (
-    <div className="rounded-2xl border border-orange-100 bg-orange-50 p-3">
+    <div className="min-w-0 rounded-2xl border border-orange-100 bg-orange-50 p-3">
       <Icon className="size-4 text-orange-600" />
-      <p className="mt-2 text-lg font-extrabold text-slate-950">{value}</p>
+      <p className="mt-2 text-lg font-extrabold tabular-nums text-slate-950 [overflow-wrap:anywhere]">{value}</p>
       <p className="text-xs font-semibold text-slate-500">{label}</p>
     </div>
   );

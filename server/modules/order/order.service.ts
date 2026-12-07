@@ -87,6 +87,7 @@ export interface OrderDetailResponse {
   orderNo: string
   status: string
   paymentStatus: string
+  createdAt: Date
   totals: {
     subtotal: bigint
     discountTotal: bigint
@@ -243,6 +244,7 @@ export class OrderService {
       orderNo: order.orderNumber,
       status: order.status,
       paymentStatus: order.paymentStatus,
+      createdAt: order.createdAt,
       totals: {
         subtotal: this.toMoneyInteger(order.subtotal),
         discountTotal: this.toMoneyInteger(order.discountTotal),

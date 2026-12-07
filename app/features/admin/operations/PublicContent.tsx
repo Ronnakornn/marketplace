@@ -32,8 +32,8 @@ export function PublicContentBody({
 }) {
   return (
     <article className="mx-auto max-w-3xl px-5 py-12">
-      <h1 className="text-3xl font-semibold tracking-tight">{title}</h1>
-      <p className="mt-8 whitespace-pre-wrap text-base leading-8">{body}</p>
+      <h1 className="break-words text-3xl font-semibold tracking-tight">{title}</h1>
+      <p className="mt-8 whitespace-pre-wrap break-words text-base leading-8">{body}</p>
     </article>
   );
 }

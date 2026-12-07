@@ -81,8 +81,9 @@ export function AddressBookPage() {
 
   return (
     <>
-      <BuyerTopBar title={t("buyer.addresses")} />
+      <BuyerTopBar />
       <div className="mx-auto grid max-w-5xl gap-4 px-3 pb-28 pt-4 lg:grid-cols-[1fr_360px]">
+        <h1 className="text-2xl font-bold text-slate-950 lg:col-span-2">{t("buyer.addresses")}</h1>
         <section className="space-y-3">
           {addressesQuery.isLoading ? <BuyerLoadingList /> : null}
           {addressesQuery.isError ? <BuyerErrorState message={addressesQuery.error.message} onRetry={() => void addressesQuery.refetch()} /> : null}

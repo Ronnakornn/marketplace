@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { Button } from '#/components/ui/button'
 import { Input } from '#/components/ui/input'
 import { useTranslations } from '#/i18n/client'
+import { AdminPageIntro } from '../components/AdminPageIntro'
 import {
   useAdminAccessRules,
   useSaveAccessRule,
@@ -71,13 +72,12 @@ export function AdminAccessRulesManager() {
   }
   return (
     <div className="grid gap-5">
+      <AdminPageIntro
+        eyebrow="admin.pages.users.eyebrow"
+        title="admin.access.rulesTitle"
+        description="admin.access.precedence"
+      />
       <section className="admin-panel rounded-xl p-5">
-        <h2 className="text-xl font-semibold">
-          {t('admin.access.rulesTitle')}
-        </h2>
-        <p className="mt-2 text-sm text-muted-foreground">
-          {t('admin.access.precedence')}
-        </p>
         <p className="mt-2 text-sm text-muted-foreground">
           {t('admin.access.deviceLimit')}
         </p>

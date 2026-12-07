@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { BuyerErrorState, BuyerLoadingList } from "#/components/BuyerState";
 import { BuyerTopBar } from "#/components/BuyerShell";
 import { Button } from "#/components/ui/button";
+import { formatOrderStatus } from "#/features/order/order-status";
 import { useFormatters, useTranslations } from "#/i18n/client";
 import { useLocalePath } from "#/i18n/navigation";
 import {
@@ -39,8 +40,9 @@ export function MockPaymentPage({ paymentId }: { paymentId: string }) {
 
   return (
     <>
-      <BuyerTopBar title={t("buyer.paymentStatus")} />
+      <BuyerTopBar />
       <main className="mx-auto max-w-3xl space-y-4 px-3 pb-28 pt-4">
+        <h1 className="text-xl font-bold text-slate-950">{t("buyer.paymentStatus")}</h1>
         {paymentQuery.isLoading ? <BuyerLoadingList /> : null}
         {paymentQuery.isError ? (
           <BuyerErrorState message={paymentQuery.error.message} onRetry={() => void paymentQuery.refetch()} />
@@ -50,28 +52,28 @@ export function MockPaymentPage({ paymentId }: { paymentId: string }) {
           <section className="overflow-hidden rounded-3xl border border-orange-100 bg-white shadow-sm">
             <div className="bg-gradient-to-br from-orange-600 to-amber-500 px-5 py-6 text-white">
               <div className="flex items-center gap-3">
-                <span className="flex size-12 items-center justify-center rounded-2xl bg-white/20">
+                <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-white/20">
                   <CreditCardIcon className="size-6" />
                 </span>
-                <div>
+                <div className="min-w-0">
                   <p className="text-sm font-semibold text-orange-50">{t("order.order")}</p>
-                  <h1 className="text-2xl font-extrabold">{paymentQuery.data.orderNo}</h1>
+                  <h2 className="break-words text-2xl font-extrabold">{paymentQuery.data.orderNo}</h2>
                 </div>
               </div>
               <p className="mt-6 text-sm font-semibold text-orange-50">{t("order.amount")}</p>
-              <p className="mt-1 text-3xl font-extrabold">
+              <p className="mt-1 break-words text-3xl font-extrabold">
                 {formatters.currency(paymentQuery.data.amountCents, paymentQuery.data.currency)}
               </p>
             </div>
 
             <div className="space-y-4 p-5">
-              <div className="flex items-center justify-between gap-4 rounded-2xl bg-slate-50 p-4">
+              <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-slate-50 p-4">
                 <div className="flex items-center gap-3">
                   <ShieldCheckIcon className="size-5 text-orange-600" />
                   <span className="font-semibold text-slate-700">{t("buyer.paymentStatus")}</span>
                 </div>
                 <span className="rounded-full bg-white px-3 py-1 text-sm font-bold text-slate-950 shadow-sm">
-                  {paymentQuery.data.status}
+                  {formatOrderStatus(paymentQuery.data.status, t)}
                 </span>
               </div>
 
@@ -97,7 +99,7 @@ export function MockPaymentPage({ paymentId }: { paymentId: string }) {
 
               {eventMutation.isError ? <p className="text-sm text-red-600">{eventMutation.error.message}</p> : null}
               {terminalPaymentStatuses.has(paymentQuery.data.status) ? (
-                <p className="text-sm text-slate-600">{t("buyer.paymentStatus")}: {paymentQuery.data.status}</p>
+                <p className="text-sm text-slate-600">{t("buyer.paymentStatus")}: {formatOrderStatus(paymentQuery.data.status, t)}</p>
               ) : null}
             </div>
           </section>

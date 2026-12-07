@@ -178,11 +178,11 @@ export function ProductCard({ product, showShopIdentity = true, trackingSource =
           <h3 className="line-clamp-2 min-h-[2.5rem] text-sm font-bold leading-5 text-slate-900">{product.title}</h3>
         </Link>
         {product.brand ? <p className="truncate text-xs font-medium text-slate-500">{product.brand.name}</p> : null}
-        <div className="flex min-h-12 items-end justify-between gap-2">
+        <div className="flex min-h-12 flex-col items-start gap-1">
           <div className="min-w-0 flex-1">
-            <p className="truncate text-base font-bold text-orange-700" title={priceLabel}>{priceLabel}</p>
+            <p className="break-words text-base font-bold leading-6 text-orange-700 [overflow-wrap:anywhere]" title={priceLabel}>{priceLabel}</p>
             {product.originalPrice && compareMinorUnits(product.originalPrice, product.minPrice) > 0 ? (
-              <p className="truncate text-xs text-slate-600 line-through" title={formatMoney(product.originalPrice, product.currency)}>
+              <p className="break-words text-xs text-slate-500 line-through [overflow-wrap:anywhere]" title={formatMoney(product.originalPrice, product.currency)}>
                 {formatMoney(product.originalPrice, product.currency)}
               </p>
             ) : null}

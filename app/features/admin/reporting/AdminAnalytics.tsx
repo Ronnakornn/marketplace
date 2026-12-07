@@ -13,6 +13,7 @@ import {
 } from "#/components/ui/native-select";
 import type { ColumnDef } from "@tanstack/react-table";
 import { AdminTable } from "../components/AdminTable";
+import { AdminPageIntro } from "../components/AdminPageIntro";
 import { useLocalePath } from "#/i18n/navigation";
 
 import { useState } from "react";
@@ -224,11 +225,21 @@ export function AdminAnalytics({ compact = false }: { compact?: boolean }) {
     ),
   ];
   return (
+    <div className="grid min-w-0 grid-cols-1 gap-5">
+      {!compact ? (
+        <AdminPageIntro
+          eyebrow="admin.pages.reports.eyebrow"
+          title="admin.reporting.analytics"
+          description="admin.pages.reports.description"
+        />
+      ) : null}
     <section className="admin-panel flex flex-col gap-5 rounded-lg p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
+        {compact ? (
         <h2 className="text-xl font-semibold text-white">
           {t("admin.reporting.analytics")}
         </h2>
+        ) : null}
         <div className="flex gap-3 text-sm">
           {canExport ? (
             <Link
@@ -621,5 +632,6 @@ export function AdminAnalytics({ compact = false }: { compact?: boolean }) {
         </>
       ) : null}
     </section>
+    </div>
   );
 }

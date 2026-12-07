@@ -275,6 +275,7 @@ export class PrismaSearchRepository implements ISearchRepository {
 
   async findProductFacets(filters: SearchRepositoryFilters): Promise<SearchProductFacets> {
     this.logger.debug('PrismaSearchRepository.findProductFacets', { filters })
+    if (filters.q) return this.findKeywordProductFacets(filters)
     const where = this.buildProductWhere(filters)
     const variantWhere = this.buildVariantFacetWhere(where)
     const [categoryGroups, brandGroups, priceRange] = await this.prisma.$transaction([
@@ -352,6 +353,132 @@ export class PrismaSearchRepository implements ISearchRepository {
         max: priceRange._max.price === null ? null : moneyInteger(priceRange._max.price),
         currency: firstVariant?.currency ?? 'THB',
       },
+    }
+  }
+
+  private async findKeywordProductFacets(filters: SearchRepositoryFilters): Promise<SearchProductFacets> {
+    // Prisma's insensitive contains/equals retain PostgreSQL LIKE wildcards.
+    const pattern = `%${filters.q}%`
+    const predicates = [Prisma.sql`p.status = 'ACTIVE' AND s.status = 'ACTIVE'`]
+    if (filters.categoryId) predicates.push(Prisma.sql`c.slug = ${filters.categoryId} AND c."isActive"`)
+    if (filters.brandId) predicates.push(Prisma.sql`p."brandId" = ${filters.brandId}::uuid`)
+    if (filters.shopId) predicates.push(Prisma.sql`p."shopId" = ${filters.shopId}::uuid`)
+    for (const attribute of filters.attributeFilters ?? []) {
+      predicates.push(Prisma.sql`EXISTS (
+        SELECT 1 FROM "ProductAttribute" a WHERE a."productId" = p.id AND a."isFilterable"
+          AND a."attributeKey" = ${attribute.key} AND a.value ILIKE ${attribute.value}
+      )`)
+    }
+    const variantPredicates = [Prisma.sql`v."productId" = p.id AND v.status = 'ACTIVE'`]
+    if (filters.minPrice !== undefined) variantPredicates.push(Prisma.sql`v.price >= ${BigInt(filters.minPrice)}`)
+    if (filters.maxPrice !== undefined) variantPredicates.push(Prisma.sql`v.price <= ${BigInt(filters.maxPrice)}`)
+    if (filters.inStock) variantPredicates.push(Prisma.sql`i."quantityOnHand" > i."quantityReserved"`)
+    predicates.push(Prisma.sql`EXISTS (
+      SELECT 1 FROM "ProductVariant" v LEFT JOIN "Inventory" i ON i."variantId" = v.id
+      WHERE ${Prisma.join(variantPredicates, ' AND ')}
+    )`)
+    predicates.push(Prisma.sql`(
+      p.title ILIKE ${pattern} OR p."titleTh" ILIKE ${pattern} OR p."titleEn" ILIKE ${pattern}
+      OR p.description ILIKE ${pattern} OR p."descriptionTh" ILIKE ${pattern} OR p."descriptionEn" ILIKE ${pattern}
+      OR c.name ILIKE ${pattern} OR c."nameTh" ILIKE ${pattern} OR c."nameEn" ILIKE ${pattern}
+      OR EXISTS (SELECT 1 FROM "ProductVariant" sku WHERE sku."productId" = p.id AND sku.sku ILIKE ${pattern})
+    )`)
+    const [row] = await this.prisma.$queryRaw<Array<{
+      categories: Array<Omit<SearchProductFacets['categories'][number], 'active'>>
+      brands: Array<Omit<SearchProductFacets['brands'][number], 'active'>>
+      minPrice: bigint | null
+      maxPrice: bigint | null
+      currency: string | null
+      categoryHasTies: boolean
+      brandHasTies: boolean
+    }>>(Prisma.sql`
+      WITH candidates AS MATERIALIZED (
+        SELECT p.id, p."categoryId", p."brandId"
+        FROM "Product" p JOIN "Shop" s ON s.id = p."shopId"
+        LEFT JOIN "Category" c ON c.id = p."categoryId"
+        WHERE ${Prisma.join(predicates, ' AND ')}
+      ), category_groups AS MATERIALIZED (
+        SELECT "categoryId", COUNT(*) AS count FROM candidates WHERE "categoryId" IS NOT NULL
+        GROUP BY "categoryId" ORDER BY COUNT(*) DESC LIMIT ${MAX_FACET_OPTIONS + 1}
+      ), brand_groups AS MATERIALIZED (
+        SELECT "brandId", COUNT(*) AS count FROM candidates WHERE "brandId" IS NOT NULL
+        GROUP BY "brandId" ORDER BY COUNT(*) DESC LIMIT ${MAX_FACET_OPTIONS + 1}
+      ), facet_variants AS MATERIALIZED (
+        SELECT v.id, v.price, v.currency FROM "ProductVariant" v
+        JOIN candidates p ON p.id = v."productId" WHERE v.status = 'ACTIVE'
+      )
+      SELECT
+        COALESCE((SELECT jsonb_agg(jsonb_build_object(
+          'id', c.id, 'slug', c.slug, 'name', c.name, 'count', g.count
+        ) ORDER BY g.count DESC)
+          FROM (SELECT * FROM category_groups ORDER BY count DESC LIMIT ${MAX_FACET_OPTIONS}) g
+          JOIN "Category" c ON c.id = g."categoryId" AND c."isActive"), '[]'::jsonb) AS categories,
+        COALESCE((SELECT jsonb_agg(jsonb_build_object(
+          'id', b.id, 'slug', b.slug, 'name', b.name, 'count', g.count
+        ) ORDER BY g.count DESC)
+          FROM (SELECT * FROM brand_groups ORDER BY count DESC LIMIT ${MAX_FACET_OPTIONS}) g
+          JOIN "Brand" b ON b.id = g."brandId" AND b."isActive"), '[]'::jsonb) AS brands,
+        (SELECT MIN(price) FROM facet_variants) AS "minPrice",
+        (SELECT MAX(price) FROM facet_variants) AS "maxPrice",
+        (SELECT currency FROM facet_variants ORDER BY price, id LIMIT 1) AS currency,
+        EXISTS (SELECT 1 FROM category_groups GROUP BY count HAVING COUNT(*) > 1) AS "categoryHasTies",
+        EXISTS (SELECT 1 FROM brand_groups GROUP BY count HAVING COUNT(*) > 1) AS "brandHasTies"
+    `)
+    // The existing groupBy has no tie-breaker, including at the top-20 cutoff.
+    // Reuse it only for tied dimensions to preserve ordering and membership.
+    const where = this.buildProductWhere(filters)
+    const [categoryGroups, brandGroups] = await Promise.all([
+      row!.categoryHasTies ? this.prisma.product.groupBy({
+        by: ['categoryId'],
+        where: { ...where, categoryId: { not: null } },
+        _count: true,
+        orderBy: { _count: { categoryId: 'desc' } },
+        take: MAX_FACET_OPTIONS,
+      }) : null,
+      row!.brandHasTies ? this.prisma.product.groupBy({
+        by: ['brandId'],
+        where: { ...where, brandId: { not: null } },
+        _count: true,
+        orderBy: { _count: { brandId: 'desc' } },
+        take: MAX_FACET_OPTIONS,
+      }) : null,
+    ])
+    const [categoryLabels, brandLabels] = await Promise.all([
+      categoryGroups ? this.prisma.category.findMany({
+        where: { id: { in: categoryGroups.flatMap(g => g.categoryId ? [g.categoryId] : []) }, isActive: true },
+        select: { id: true, slug: true, name: true },
+      }) : [],
+      brandGroups ? this.prisma.brand.findMany({
+        where: { id: { in: brandGroups.flatMap(g => g.brandId ? [g.brandId] : []) }, isActive: true },
+        select: { id: true, slug: true, name: true },
+      }) : [],
+    ])
+    const categoryById = new Map(categoryLabels.map(category => [category.id, category]))
+    const brandById = new Map(brandLabels.map(brand => [brand.id, brand]))
+    const categories = categoryGroups ? categoryGroups.flatMap(group => {
+      const category = group.categoryId ? categoryById.get(group.categoryId) : undefined
+      return category ? [{ ...category, count: this.productGroupCount(group) }] : []
+    }) : row!.categories
+    const brands = brandGroups ? brandGroups.flatMap(group => {
+      const brand = group.brandId ? brandById.get(group.brandId) : undefined
+      return brand ? [{ ...brand, count: this.productGroupCount(group) }] : []
+    }) : row!.brands
+    return {
+      categories: categories.map(category => ({
+        id: category.id,
+        slug: category.slug,
+        name: category.name,
+        count: category.count,
+        active: filters.categoryId === category.slug || filters.categoryId === category.id,
+      })),
+      brands: brands.map(brand => ({
+        id: brand.id,
+        name: brand.name,
+        slug: brand.slug,
+        count: brand.count,
+        active: filters.brandId === brand.id || filters.brandId === brand.slug,
+      })),
+      price: { min: row!.minPrice, max: row!.maxPrice, currency: row!.currency ?? 'THB' },
     }
   }
 

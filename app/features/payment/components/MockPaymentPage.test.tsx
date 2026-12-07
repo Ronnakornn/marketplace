@@ -38,6 +38,7 @@ vi.mock("#/i18n/client", () => ({
     "buyer.paymentStatus": "Payment status",
     "order.amount": "Amount",
     "order.order": "Order",
+    "order.statuses.pending": "Pending payment",
   })[key] ?? key,
 }));
 
@@ -91,6 +92,9 @@ describe("MockPaymentPage", () => {
   ] as const)("sends %s through the mock event API and redirects to payment return", async (buttonName, eventType) => {
     renderPage();
 
+    expect(await screen.findByText("Pending payment")).toBeTruthy();
+    expect(screen.queryByText("PENDING")).toBeNull();
+    expect(screen.getByRole("heading", { level: 1, name: "Payment status" })).toBeTruthy();
     fireEvent.click(await screen.findByRole("button", { name: buttonName }));
 
     await waitFor(() => expect(createBuyerMockPaymentEvent).toHaveBeenCalledWith(pendingPayment.id, eventType));

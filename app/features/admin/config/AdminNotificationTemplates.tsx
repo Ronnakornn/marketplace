@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { Button } from '#/components/ui/button'
 import { Input } from '#/components/ui/input'
 import { useTranslations } from '#/i18n/client'
+import { AdminPageIntro } from '../components/AdminPageIntro'
 import {
   useAdminTemplates,
   useSaveTemplate,
@@ -42,13 +43,12 @@ export function AdminNotificationTemplates() {
   }
   return (
     <div className="grid gap-5">
+      <AdminPageIntro
+        eyebrow="admin.pages.settings.eyebrow"
+        title="admin.config.templatesTitle"
+        description="admin.config.templateDescription"
+      />
       <section className="admin-panel grid gap-4 rounded-xl p-5">
-        <h2 className="text-xl font-semibold">
-          {t('admin.config.templatesTitle')}
-        </h2>
-        <p className="text-sm text-muted-foreground">
-          {t('admin.config.templateDescription')}
-        </p>
         {templates.isPending && (
           <p role="status">{t('admin.access.loading')}</p>
         )}
@@ -56,6 +56,9 @@ export function AdminNotificationTemplates() {
           <p role="alert" className="text-destructive">
             {t('admin.access.loadFailed')}
           </p>
+        )}
+        {!templates.isPending && !templates.error && !templates.data?.items.length && (
+          <p className="py-4 text-sm text-muted-foreground">{t('admin.access.empty')}</p>
         )}
         {templates.data?.items.map((template) => (
           <article

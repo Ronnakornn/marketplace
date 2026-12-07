@@ -6,7 +6,7 @@ import { OrderTrackingPage } from "./OrderTrackingPage";
 
 const tracking = vi.hoisted(() => ({ fetch: vi.fn() }));
 vi.mock("#/features/buyer/api", () => ({ fetchOrderTracking: tracking.fetch }));
-vi.mock("#/components/BuyerShell", () => ({ BuyerTopBar: ({ title }: { title: string }) => <h1>{title}</h1> }));
+vi.mock("#/components/BuyerShell", () => ({ BuyerTopBar: () => null }));
 vi.mock("#/i18n/client", () => ({
   useTranslations: () => (key: string) => key,
   useFormatters: () => ({ date: (timestamp: string) => timestamp }),
@@ -29,8 +29,10 @@ describe("OrderTrackingPage", () => {
     render(<QueryClientProvider client={client}><OrderTrackingPage orderId="order-1" /></QueryClientProvider>);
     expect(await screen.findByText("Parcel Express TRACK-001")).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Parcel Shop" })).toBeTruthy();
-    expect(screen.getByText("Your parcel has been shipped")).toBeTruthy();
-    expect(screen.getByText("shipped - 2026-10-10T12:00:00.000Z")).toBeTruthy();
+    expect(screen.getByText("order.trackingEvents.shipped")).toBeTruthy();
+    expect(screen.getByText("order.statuses.shipped - 2026-10-10T12:00:00.000Z")).toBeTruthy();
+    expect(screen.queryByText("shipped")).toBeNull();
+    expect(screen.getByRole("heading", { name: "order.tracking", level: 1 })).toBeTruthy();
     expect(tracking.fetch).toHaveBeenCalledWith("order-1");
   });
 });

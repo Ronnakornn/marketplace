@@ -25,7 +25,7 @@ export function buildBuyerShipmentTimeline(
     timestamp: shipment.createdAt,
   }]
 
-  if (shipment.status === 'PACKED' || shipment.status === 'SHIPPED' || shipment.status === 'DELIVERED') {
+  if (shipment.status === 'PACKED') {
     timeline.push({
       status: 'packed',
       label: 'Seller packed your order',

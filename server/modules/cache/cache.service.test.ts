@@ -68,8 +68,8 @@ describe('CacheService', () => {
       .mockResolvedValueOnce(['0', ['namespace:product:1', 'namespace:product:1', 'namespace:search:1', 'namespace:seller:1']])
 
     await expect(service.deleteByPatterns(['namespace:product:*', 'namespace:search:*', 'namespace:product:1'])).resolves.toBe(2)
-    expect(client.scan).toHaveBeenNthCalledWith(1, '0', 'namespace:*', 200)
-    expect(client.scan).toHaveBeenNthCalledWith(2, '7', 'namespace:*', 200)
+    expect(client.scan).toHaveBeenNthCalledWith(1, '0', 'namespace:*', 500)
+    expect(client.scan).toHaveBeenNthCalledWith(2, '7', 'namespace:*', 500)
     expect(client.scan).toHaveBeenCalledTimes(2)
     expect(client.del).toHaveBeenCalledWith('namespace:product:1', 'namespace:search:1')
     await expect(service.get('namespace:seller:1')).resolves.toBe(3)
@@ -132,21 +132,24 @@ describe('CacheService', () => {
     await expect(service.get('target:1')).resolves.toBeNull()
     await expect(service.get('target:2')).resolves.toBeNull()
     await expect(service.get('other:1')).resolves.toBe(3)
-    expect(client.scan).toHaveBeenNthCalledWith(1, '0', 'target:*', 200)
-    expect(client.scan).toHaveBeenNthCalledWith(2, '7', 'target:*', 200)
-    expect(client.scan).toHaveBeenNthCalledWith(3, '19', 'target:*', 200)
+    expect(client.scan).toHaveBeenNthCalledWith(1, '0', 'target:*', 500)
+    expect(client.scan).toHaveBeenNthCalledWith(2, '7', 'target:*', 500)
+    expect(client.scan).toHaveBeenNthCalledWith(3, '19', 'target:*', 500)
   })
 
   it('bounds deletion commands even when Redis returns more keys than the scan count hint', async () => {
     const client = createClient()
     const service = new CacheService(createAppContext(), createConfig(), client)
-    const keys = Array.from({ length: 450 }, (_, index) => `target:${index}`)
+    const keys = Array.from({ length: 4_500 }, (_, index) => `target:${index}`)
     await Promise.all(keys.map(key => service.set(key, 1)))
-    vi.mocked(client.scan).mockResolvedValueOnce(['0', keys])
+    await service.set('unrelated:1', { preserved: true })
+    vi.mocked(client.scan).mockResolvedValueOnce(['0', [...keys, ...keys.slice(0, 500)]])
 
-    await expect(service.deleteByPattern('target:*')).resolves.toBe(450)
-    expect(vi.mocked(client.del).mock.calls.map(batch => batch.length)).toEqual([200, 200, 50])
-    await expect(service.get('target:449')).resolves.toBeNull()
+    await expect(service.deleteByPattern('target:*')).resolves.toBe(4_500)
+    expect(client.scan).toHaveBeenCalledWith('0', 'target:*', 500)
+    expect(vi.mocked(client.del).mock.calls.map(batch => batch.length)).toEqual([...Array(22).fill(200), 100])
+    await expect(Promise.all(keys.map(key => service.get(key)))).resolves.toEqual(keys.map(() => null))
+    await expect(service.get('unrelated:1')).resolves.toEqual({ preserved: true })
   })
 
   it('fails open and bypasses Redis temporarily if scanning fails partway through', async () => {
@@ -367,11 +370,34 @@ describe('CacheService', () => {
       const client = createClient()
       const groupedService = new CacheService(createAppContext(), createConfig(), client)
       const invalidation = new CacheInvalidation(groupedService)
+      const detailKeys = [
+        groupedService.keys.productDetail('product-1', 'th'),
+        groupedService.keys.productDetail('product-1', 'en'),
+        groupedService.keys.productDetail('test-shirt', 'th'),
+        groupedService.keys.productDetail('test-shirt', 'en'),
+      ]
+      const inventoryKeys = [
+        ...detailKeys,
+        groupedService.keys.productList({ page: 1 }),
+        groupedService.keys.productSearch({ q: 'shirt' }),
+        groupedService.keys.searchSuggestions({ q: 'shirt' }),
+      ]
+      const categoryKey = groupedService.keys.categoryList('th')
+      const dashboardKey = groupedService.keys.sellerDashboard('shop-1')
+      for (const key of inventoryKeys) await groupedService.set(key, { available: 10 })
+      await groupedService.set(categoryKey, { categories: ['fashion'] })
+      await groupedService.set(dashboardKey, { revenue: '10000' })
       await invalidation.invalidateInventory()
+      for (const key of inventoryKeys) await expect(groupedService.get(key)).resolves.toBeNull()
+      for (const key of detailKeys) await groupedService.set(key, { available: 8 })
       await Promise.all(Array.from({ length: 20 }, () => invalidation.invalidateInventory()))
       expect(client.scan).toHaveBeenCalledTimes(1)
+      for (const key of detailKeys) await expect(groupedService.get(key)).resolves.toEqual({ available: 8 })
       await vi.advanceTimersByTimeAsync(1_000)
       expect(client.scan).toHaveBeenCalledTimes(2)
+      for (const key of detailKeys) await expect(groupedService.get(key)).resolves.toBeNull()
+      await expect(groupedService.get(categoryKey)).resolves.toEqual({ categories: ['fashion'] })
+      await expect(groupedService.get(dashboardKey)).resolves.toEqual({ revenue: '10000' })
     } finally {
       vi.useRealTimers()
     }

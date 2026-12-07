@@ -411,7 +411,7 @@ export function DataTable<TData, TValue>({
                 type="button"
                 variant="outline"
                 size="icon"
-                className="size-8"
+                className="size-11 sm:size-8"
                 aria-label={labels?.firstPage ?? "First page"}
                 onClick={() => table.setPageIndex(0)}
                 disabled={isLoading || !table.getCanPreviousPage()}
@@ -452,7 +452,7 @@ export function DataTable<TData, TValue>({
                 type="button"
                 variant="outline"
                 size="icon"
-                className="size-8"
+                className="size-11 sm:size-8"
                 aria-label={labels?.lastPage ?? "Last page"}
                 onClick={() => table.setPageIndex(pageCount - 1)}
                 disabled={isLoading || !table.getCanNextPage()}
