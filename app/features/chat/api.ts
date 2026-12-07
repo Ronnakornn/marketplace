@@ -67,9 +67,10 @@ export async function refreshChatMessages(roomId: string, messageIds: string[], 
 
 export async function deleteChatContent(roomId: string, messageId: string, scope: ChatAudience, shopId?: string, attachmentId?: string) {
   const message = chatApi.api.chats({ roomId }).messages({ messageId });
+  // The production API requires Content-Length for DELETE requests.
   return requireChatData(attachmentId
-    ? message.attachments({ attachmentId }).delete(undefined, { query: { scope, shopId } })
-    : message.delete(undefined, { query: { scope, shopId } }));
+    ? message.attachments({ attachmentId }).delete({}, { query: { scope, shopId } })
+    : message.delete({}, { query: { scope, shopId } }));
 }
 
 async function requireChatData<T>(request: Promise<{ data: T | null; error: unknown }>): Promise<NonNullable<T>> {
